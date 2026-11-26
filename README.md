@@ -1,39 +1,83 @@
-# Forge Hello World
+# Vicari
 
-This project contains a Forge app written in Javascript that displays `Hello World!` in a Jira project page. 
+**Knowledge Risk Score for Jira Service Management.** Vicari finds the service processes that depend on a single person, before that person goes on leave, changes teams or quits.
 
-See [developer.atlassian.com/platform/forge/](https://developer.atlassian.com/platform/forge) for documentation and tutorials explaining Forge.
+> Status: early development. Entry for Atlassian Codegeist 2026 (deadline 22 December 2026). The data model is in place, the scoring engine and UI are being built. Vicari is a working name pending a name check.
 
-## Requirements
+## The problem
 
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for instructions to get set up.
+Every service team has processes that only one person really knows. Nobody sees it in a dashboard, because the tickets get resolved. It becomes visible the week that person is gone. Vicari makes that risk measurable per process and turns it into a concrete handover action.
 
-## Quick start
-- Install dependecies
+## How it works
+
+The unit of assessment is the **JSM request type**. For each process Vicari computes:
+
 ```
+KRS(process) = criticality x concentration x (1 - coverage)
+```
+
+| Factor | What it measures | Source |
+|---|---|---|
+| Concentration | Share of the top person in the work on this process, time weighted from the issue changelog, not from the final assignee | Jira changelog |
+| Coverage | Five checks: documentation exists, reviewed within 12 months, executable, more than one executor, deputy named | Confluence, Jira |
+| Criticality | Volume relative to the cohort, SLA or compliance relevance, impact on failure | Jira, configuration |
+
+Design decisions worth knowing:
+
+- **Top person share, not HHI.** "One person carries 83 percent of this process" is a sentence every manager understands, and it does not depend on team size. The Herfindahl index and the number of effective contributors are kept as secondary signals.
+- **No false all clear.** When there is not enough data to compute concentration, the score is `null`, never `0`. Zero would mean "no risk", which is the most expensive mistake this product can make. Each result carries its data basis and a `degraded` flag.
+- **Automation is reported separately.** App accounts are not counted as people. A process resolved mostly by automation shows up through `automationShare`, not as a one person monopoly.
+- **The output is an action, not a number.** For a risky process Vicari generates a handover page in Confluence.
+
+## Privacy
+
+The scoring layer never sees names or Atlassian account IDs. People are represented by an `ActorId`: an HMAC-SHA256 of the account ID with a salt that is generated once per installation and stored in Forge storage. No reverse mapping is stored, so stored scores cannot be read back into names. This is pseudonymisation, not anonymisation: whoever holds both the salt and the list of account IDs could recompute the keys, and only the app runtime has the salt. The UI shows anonymised statements such as "one person carries 80 percent of the handling time".
+
+## Architecture
+
+- **Forge app**, UI Kit, module `jira:projectPage`.
+- **Scheduled trigger** computes the scores. Walking issues and changelogs does not fit into the runtime limits of a page request.
+- **Forge KVS** stores results and the installation salt. The project page only reads.
+- **Demo mode and live mode.** Demo mode uses a synthetic dataset whose distributions are derived from aggregated parameters of real service desks, so the demo looks like real data without containing any.
+- **Pure scoring functions.** Everything that needs network access (finding docs, judging executability, filtering app accounts) happens in data acquisition. The scoring functions only take the typed input and are testable without Jira.
+
+## Repository layout
+
+```
+manifest.yml              Forge manifest (jira:projectPage, resolver)
+src/model/types.ts        Data model: the contract between data, scoring and UI
+src/frontend/index.jsx    UI Kit frontend
+src/resolvers/index.js    Resolver functions
+src/index.js              Function entry point
+```
+
+`src/model/types.ts` is a contract. Change it deliberately and with a ticket, every other part of the app builds on it.
+
+## Development
+
+Prerequisites: Node.js 24 (the Forge runtime is `nodejs24.x`), the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/), and a Jira Cloud site with Jira Service Management for testing.
+
+```sh
 npm install
-```
-- Modify your app frontend by editing the `src/frontend/index.jsx` file.
-
-- Modify your app backend by editing the `src/resolvers/index.js` file to define resolver functions. See [Forge resolvers](https://developer.atlassian.com/platform/forge/runtime-reference/custom-ui-resolver/) for documentation on resolver functions.
-
-- Build and deploy your app by running:
-```
-forge deploy
+npx tsc -p .                 # type check, no output files
+forge deploy -e development
+forge install -e development # first time only, choose your site and Jira
+forge tunnel                 # local development against the installed app
 ```
 
-- Install your app in an Atlassian site by running:
-```
-forge install
-```
+## Known issues
 
-- Develop your app by running `forge tunnel` to proxy invocations locally:
-```
-forge tunnel
-```
+- `npm run lint` fails on `.ts` files because the template ESLint config has no TypeScript parser.
+- The Forge template pulled prerelease versions of `@forge/bridge` and `@forge/react`. Pin them to stable releases before the first production deploy.
 
-### Notes
-- Use the `forge deploy` command when you want to persist code changes.
-- Use the `forge install` command when you want to install the app on a new site.
-- Once the app is installed on a site, the site picks up the new app changes you deploy without needing to rerun the install command.
+## Roadmap
 
+1. Scoring engine: concentration, coverage, criticality, tested against the demo dataset
+2. App surfaces: risk matrix and process detail view
+3. Live data: Jira and Confluence REST, scheduled computation, KVS
+4. Handover output: Confluence page generated from a process finding
+5. Bonus: Rovo agent and Teamwork Graph integration
+
+## License
+
+Not decided yet. The `MIT` entry in `package.json` comes from the Forge template.
