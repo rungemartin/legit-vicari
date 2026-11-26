@@ -2,7 +2,7 @@
 
 **Knowledge Risk Score for Jira Service Management.** Vicari finds the service processes that depend on a single person, before that person goes on leave, changes teams or quits.
 
-> Status: early development. Entry for Atlassian Codegeist 2026 (deadline 22 December 2026). The data model is in place, the scoring engine and UI are being built. Vicari is a working name pending a name check.
+> Status: early development. Entry for Atlassian Codegeist 2026 (deadline 22 December 2026). The data model is in place, the scoring engine and UI are being built.
 
 ## The problem
 
