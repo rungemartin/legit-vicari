@@ -50,6 +50,7 @@ src/scoring/concentration.js       computeConcentration(): top person share, tim
 src/scoring/coverage.js            computeCoverage(): the five coverage checks and the doc link ladder (US-18)
 src/scoring/criticality.js         computeCriticality(): volume, compliance and impact weighting (US-19)
 src/scoring/score.js               scoreProcess(): assembles the ScoreBreakdown (US-19)
+src/matrix/buildMatrix.js          buildMatrix(): scores a whole dataset into matrix points and data gaps (US-22)
 src/demo/dataset.js                Generated demo dataset (8 people, 10 processes, 12 months)
 src/demo/loadDemoDataset.js        loadDemoDataset(): returns { processes, window }, same shape as live mode
 src/demo/storage.js                Writes the demo dataset to Forge storage and reads it back
