@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Navigationssymbol fuer das jira:projectPage Modul (US-47).
+
+  Ein grosser Punkt, drei kleine: einer traegt den Prozess, die anderen nicht.
+
+  Einfarbig und mit fester Farbe, nicht currentColor: Jira laedt das Symbol als
+  Bildressource, und ein Bild erbt keine Textfarbe. #758195 ist bewusst ein
+  Mittelton, damit es auf dem hellen und auf dem dunklen Seitenleistenhintergrund
+  ueber 3:1 liegt. Eine kraeftigere Markenfarbe wie das Amber des Chiclets faellt
+  auf Weiss unter 2:1 durch.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Knowledge risk">
+  <circle cx="8.5" cy="12" r="5" fill="#758195"/>
+  <circle cx="16.5" cy="7.2" r="2.1" fill="#758195"/>
+  <circle cx="18.6" cy="12.4" r="2.1" fill="#758195"/>
+  <circle cx="16.2" cy="17.4" r="2.1" fill="#758195"/>
+</svg>
