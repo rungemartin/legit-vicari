@@ -1,0 +1,131 @@
+// Tests für die Datenschicht der Risiko-Matrix (US-22).
+//
+// Geprüft werden Struktur und Zusicherungen, nicht die Rechenwerte: die stehen
+// im Orakel aus US-20 und werden dort gegen die Tickets geprüft. Hier geht es
+// darum, dass jeder Prozess genau einmal vorkommt, dass unbewertbare Prozesse
+// nicht in der Fläche landen und dass zwei Läufe dasselbe liefern.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { buildMatrix, buildCohort } from '../src/matrix/buildMatrix.js';
+import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
+
+const COMPUTED_AT = '2026-12-01T00:00:00.000Z';
+const dataset = loadDemoDataset();
+const matrix = buildMatrix(dataset, COMPUTED_AT);
+
+test('Jeder Prozess kommt genau einmal vor, entweder als Punkt oder als Datenlücke', () => {
+  const ids = [...matrix.points, ...matrix.dataGaps].map((entry) => entry.processId);
+  assert.equal(ids.length, dataset.processes.length);
+  assert.equal(new Set(ids).size, ids.length, 'ein Prozess taucht doppelt auf');
+  assert.deepEqual([...ids].sort(), dataset.processes.map((p) => p.id).sort());
+});
+
+test('Unbewertbare Prozesse landen nicht in der Fläche', () => {
+  // Ein Punkt bei null wäre als "kein Risiko" zu lesen. Genau das soll die
+  // Trennung verhindern (US-19, US-23).
+  for (const point of matrix.points) {
+    assert.notEqual(point.score, null, `${point.processId} hat score null und gehört nicht in points`);
+    assert.equal(typeof point.concentration, 'number');
+    assert.equal(typeof point.coverage, 'number');
+    assert.equal(typeof point.criticality, 'number');
+  }
+  for (const gap of matrix.dataGaps) {
+    assert.ok(!('concentration' in gap), `${gap.processId} darf keine Achsenwerte tragen`);
+    assert.ok(!('score' in gap), `${gap.processId} darf keinen Score tragen`);
+  }
+});
+
+test('Im Demo-Datensatz ist genau ein Prozess unbewertbar', () => {
+  // rt-badge-reissue hat keine Ausführung im Zeitfenster, damit greift Stufe 3
+  // der Fallback-Leiter und der Score ist null (US-16, US-17).
+  assert.equal(matrix.dataGaps.length, 1);
+  assert.equal(matrix.dataGaps[0].processId, 'rt-badge-reissue');
+  assert.equal(matrix.dataGaps[0].concentrationBasis, 'none');
+});
+
+test('Punkte sind absteigend nach Score sortiert', () => {
+  const scores = matrix.points.map((p) => p.score);
+  assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+});
+
+test('Der seltene Compliance-Prozess steht oben, nicht der Massenprozess', () => {
+  // Dieselbe Aussage wie der Rangfolgetest in US-20, hier über den ganzen
+  // Datensatz statt über zwei konstruierte Prozesse.
+  const top = matrix.points[0];
+  assert.equal(top.processId, 'rt-audit-evidence');
+  assert.equal(top.rareProcess, true);
+
+  const vpn = matrix.points.find((p) => p.processId === 'rt-vpn-access');
+  assert.ok(
+    top.score > vpn.score,
+    `Der Prozess mit 3 Ausführungen muss vor dem mit ${vpn.executionCount} stehen`,
+  );
+});
+
+test('Die Kohorte nimmt das grösste Volumen im Lauf', () => {
+  const largest = Math.max(...dataset.processes.map((p) => p.executions.length));
+  assert.equal(matrix.cohort.maxExecutionCount, largest);
+  assert.equal(matrix.cohort.maxExecutionCount, 170);
+});
+
+test('Eine leere Kohorte ergibt 0 und wirft nicht', () => {
+  assert.deepEqual(buildCohort([], dataset.window), { maxExecutionCount: 0 });
+});
+
+test('Die Absicherungsachse hat im Demo-Datensatz eine Datengrundlage', () => {
+  // Findet im ganzen Lauf kein Prozess Dokumentation, darf die Oberfläche nicht
+  // jeden Prozess rot färben (US-18, US-23). Der Demo-Datensatz hat Doku, also
+  // ist die Grundlage da.
+  assert.equal(matrix.coverageHasDataBasis, true);
+
+  const ohneDoku = buildMatrix(
+    {
+      window: dataset.window,
+      processes: dataset.processes.map((p) => ({ ...p, docs: [] })),
+    },
+    COMPUTED_AT,
+  );
+  assert.equal(ohneDoku.coverageHasDataBasis, false);
+});
+
+test('Die Zählwerte stimmen mit den Listen überein', () => {
+  assert.equal(matrix.counts.total, dataset.processes.length);
+  assert.equal(matrix.counts.scored, matrix.points.length);
+  assert.equal(matrix.counts.dataGaps, matrix.dataGaps.length);
+  assert.equal(matrix.counts.scored + matrix.counts.dataGaps, matrix.counts.total);
+  assert.equal(matrix.counts.degraded, matrix.points.filter((p) => p.degraded).length);
+});
+
+test('Jeder Punkt trägt die Gegenüberstellung der beiden Sichten', () => {
+  // Assignee-Sicht gegen Zeitanteilssicht ist der stärkste Einzelbefund und
+  // muss ohne weitere Abfrage verfügbar sein (US-23).
+  for (const point of matrix.points) {
+    assert.equal(typeof point.assigneeTopPersonShare, 'number');
+    assert.equal(typeof point.concentration, 'number');
+  }
+  const hidden = matrix.points.find((p) => p.processId === 'rt-database-access');
+  assert.ok(
+    hidden.concentration - hidden.assigneeTopPersonShare > 0.4,
+    'das versteckte Kopfmonopol muss in der Gegenüberstellung sichtbar bleiben',
+  );
+});
+
+test('Datenqualität reist mit: degraded, Basis und Doku-Herkunft an jedem Eintrag', () => {
+  for (const entry of [...matrix.points, ...matrix.dataGaps]) {
+    assert.equal(typeof entry.degraded, 'boolean');
+    assert.ok(['holderTime', 'changelogActors', 'none'].includes(entry.concentrationBasis));
+    assert.ok(
+      ['requestTypeLink', 'spaceAndTitleMatch', 'configured', 'none'].includes(entry.docLinkBasis),
+    );
+  }
+});
+
+test('computedAt und Zeitfenster werden unverändert durchgereicht', () => {
+  assert.equal(matrix.computedAt, COMPUTED_AT);
+  assert.deepEqual(matrix.window, dataset.window);
+});
+
+test('Reproduzierbarkeit: zweimaliger Lauf liefert identische Werte', () => {
+  assert.deepEqual(buildMatrix(loadDemoDataset(), COMPUTED_AT), buildMatrix(loadDemoDataset(), COMPUTED_AT));
+});

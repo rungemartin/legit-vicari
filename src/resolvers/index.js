@@ -7,6 +7,7 @@ import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { seedDemoDataset } from '../demo/storage.js';
 import { loadDemoDataset } from '../demo/loadDemoDataset.js';
+import { buildMatrix } from '../matrix/buildMatrix.js';
 
 const resolver = new Resolver();
 
@@ -29,6 +30,24 @@ resolver.define('getAppStatus', () => {
     // Noch keine Berechnung eingerichtet. Null heisst hier "nie gelaufen" und
     // ist nicht mit einem Score von null zu verwechseln.
     lastComputedAt: null,
+  };
+});
+
+// Daten für die Risiko-Matrix (US-22).
+//
+// Rechnet bei jedem Aufruf neu. Das ist für den Demo-Datensatz mit zehn
+// Prozessen die einfachste ehrliche Lösung: kein Zwischenstand, der veralten
+// kann. Sobald der geplante Lauf (US-26) Ergebnisse ablegt (US-27), liest diese
+// Funktion sie von dort und rechnet nicht mehr selbst.
+//
+// 'source' sagt der Oberfläche, woher die Zahlen kommen. Solange nur der
+// mitgelieferte Datensatz existiert, steht hier immer 'demo', und die Seite
+// kann das sichtbar machen, statt Demo-Werte wie Messwerte auszugeben.
+resolver.define('getRiskMatrix', () => {
+  const dataset = loadDemoDataset();
+  return {
+    source: 'demo',
+    ...buildMatrix(dataset, new Date().toISOString()),
   };
 });
 
