@@ -10,6 +10,7 @@ The rules in this section override the generic guidance further down whenever th
 - **Scoring functions stay pure.** No network calls, no Jira or Confluence access, no `@forge/*` imports inside the scoring layer. Anything that needs data lives in data acquisition and hands the typed input in. This is what makes the scoring testable without a Jira site.
 - **Never report a missing value as a zero score.** When the input is not sufficient to compute concentration, the score is `null` and the result is flagged `degraded`. A zero would read as "no risk", which is the most expensive error this product can make.
 - **No names in the scoring layer.** People are `ActorId` values (HMAC-SHA256 of the account id with the per installation salt). Do not pass account ids, display names or email addresses into scoring, storage or the UI.
+- **Never run `npm audit fix`, and never `npm audit fix --force`.** On this project the "fix" npm proposes is a downgrade: it rolls `@forge/react` back to an older major and has already pulled `@forge/bridge` from 7.4.0 down to 5.x. The Forge packages are pinned to stable releases on purpose. The remaining audit findings sit inside Atlassian's own dependency chain and are documented in `README.md` under Dependency audit. If you think one of them needs action, raise it instead of acting on it.
 - Checks before a commit: `npm run lint` (JavaScript and JSX) and `npm run typecheck` (the contract). `forge lint` for the manifest.
 
 # Scenario
