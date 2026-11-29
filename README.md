@@ -66,12 +66,27 @@ Prerequisites: Node.js 24 (the Forge runtime is `nodejs24.x`), the [Forge CLI](h
 npm install
 npm run lint                 # JavaScript and JSX
 npm run typecheck            # the data model contract, no output files
-npm test                     # demo dataset and storage tests
+npm test                     # see "The test suite is red on purpose" below
 npm run generate:demo        # regenerate src/demo/dataset.js (deterministic, fixed seed)
 forge deploy -e development
 forge install -e development # first time only, choose your site and Jira
 forge tunnel                 # local development against the installed app
 ```
+
+### The test suite is red on purpose
+
+`npm test` reports 24 passing and 4 failing files. That is the intended state, not a broken checkout.
+
+The four failing files hold the expected values for the scoring engine. They were written before the engine exists, so that whoever implements it has an objective pass or fail instead of a judgement on their own work. Each fails with `ERR_MODULE_NOT_FOUND` for a module under `src/scoring/` that has not been written yet:
+
+| Test file | Waiting for | Specified in |
+|---|---|---|
+| `test/concentration.test.mjs` | `src/scoring/concentration.js` | US-17 |
+| `test/coverage.test.mjs` | `src/scoring/coverage.js` | US-18 |
+| `test/criticality.test.mjs` | `src/scoring/criticality.js` | US-19 |
+| `test/score.test.mjs` | `src/scoring/score.js` | US-19 |
+
+The expected values live in `test/expected-values.mjs`, each annotated with the ticket it came from. **Implementing the engine means making these green without editing anything under `test/`.** Changing an expected value changes a product decision, and that goes through the ticket, not through the test file.
 
 ## Dependency audit
 
