@@ -32,6 +32,16 @@ export interface Execution {
   finalAssignee: ActorId | null;
 }
 
+// Über welche Stufe der Leiter aus US-18 eine Dokumentation dem Prozess
+// zugeordnet wurde. 'none' heisst: über keine Stufe gefunden, und steht deshalb
+// nur im Ergebnis, nie an einem DocRef. Gebaut wie ConcentrationBasis auf der
+// anderen Achse: beide sagen, woher ein Wert stammt (US-44).
+export type DocLinkBasis =
+  | 'requestTypeLink'
+  | 'spaceAndTitleMatch'
+  | 'configured'
+  | 'none';
+
 export interface DocRef {
   id: string;
   lastModifiedAt: string;
@@ -39,7 +49,7 @@ export interface DocRef {
   hasOwner: boolean;
   inboundLinkCount: number;
   executability: 'executable' | 'partial' | 'notes' | 'unknown';
-  linkBasis: 'requestTypeLink' | 'spaceAndTitleMatch' | 'configured'; // siehe US-18
+  linkBasis: Exclude<DocLinkBasis, 'none'>; // ein gefundenes Dokument kam immer über eine Stufe, siehe US-18
 }
 
 export interface ProcessInput {
@@ -93,6 +103,7 @@ export interface ScoreBreakdown {
     degraded: boolean; // true ausser bei basis 'holderTime' und coverage >= 0,25
     automationShare: number;
     coverageChecks: Record<CoverageCheck, boolean>;
+    docLinkBasis: DocLinkBasis; // Gegenstück zu concentrationBasis: woher die Doku-Zuordnung stammt. 'spaceAndTitleMatch' ist eine Vermutung, US-23 muss das kennzeichnen (US-44)
   };
   computedAt: string;
 }

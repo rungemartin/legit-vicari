@@ -201,6 +201,8 @@ export const criticality = {
     coverage: 0.4, // docExists und multipleExecutors erfüllt
     score: 0.432, // US-19, 0,864 x 0,8333 x 0,6
     rareProcess: false,
+    // US-44: die Fixture trägt eine Doku, gefunden über den Link im Request Type.
+    docLinkBasis: 'requestTypeLink',
   },
   monthEndClosing: {
     executionCount: 4, // US-19
@@ -210,6 +212,8 @@ export const criticality = {
     coverage: 0.0, // keine Doku, keine Zweitbesetzung, keine Vertretung
     score: 0.824, // US-19
     rareProcess: true, // vier oder weniger Ausführungen
+    // US-44: keine Doku, also über keine Stufe der Leiter gefunden.
+    docLinkBasis: 'none',
   },
 
   // US-19 und US-20: der seltene Compliance-Prozess muss den Massenprozess

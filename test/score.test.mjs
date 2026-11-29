@@ -105,6 +105,7 @@ test('Alle Nebensignale aus der Konzentration landen im ScoreBreakdown', () => {
     'degraded',
     'automationShare',
     'coverageChecks',
+    'docLinkBasis',
   ];
   for (const key of required) {
     assert.ok(key in r.signals, `signals.${key} fehlt im ScoreBreakdown`);
@@ -112,6 +113,16 @@ test('Alle Nebensignale aus der Konzentration landen im ScoreBreakdown', () => {
 
   // concentration ist topPersonShare, nicht der HHI und nicht die Assignee-Sicht.
   closeTo(r.concentration, r.signals.topPersonShare, 'concentration gleich topPersonShare');
+});
+
+test('docLinkBasis sagt, woher die Doku-Zuordnung stammt', () => {
+  // Ohne dieses Signal sieht eine Instanz ohne jede Doku-Verknüpfung wie eine
+  // gemessene schlechte Absicherung aus, und das hebt jeden Score (US-44).
+  const withDoc = scoreProcess(accessRequest, WINDOW, cohort, COMPUTED_AT);
+  assert.equal(withDoc.signals.docLinkBasis, expected.accessRequest.docLinkBasis);
+
+  const withoutDoc = scoreProcess(monthEndClosing, WINDOW, cohort, COMPUTED_AT);
+  assert.equal(withoutDoc.signals.docLinkBasis, expected.monthEndClosing.docLinkBasis);
 });
 
 test('automationShare wird unverändert durchgereicht', () => {
