@@ -6,12 +6,15 @@ modules:
         function: resolver
       render: native
       title: Knowledge risk
+      icon: resource:icons;nav.svg
   function:
     - key: resolver
       handler: index.handler
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: icons
+    path: static/icons
 permissions:
   scopes:
     - storage:app

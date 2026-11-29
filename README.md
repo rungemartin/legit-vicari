@@ -45,6 +45,9 @@ The scoring layer never sees names or Atlassian account IDs. People are represen
 
 ```
 manifest.yml                       Forge manifest (jira:projectPage, resolver)
+static/icons/nav.svg               Nav icon for the project page, served as a manifest resource
+assets/icon.svg                    App logo, source for the Marketplace upload
+assets/icon-144.png                App logo at 144 x 144, what Marketplace and the console take
 src/model/types.ts                 Data model: the contract between data, scoring and UI
 src/scoring/concentration.js       computeConcentration(): top person share, time weighted per execution (US-17)
 src/scoring/coverage.js            computeCoverage(): the five coverage checks and the doc link ladder (US-18)
