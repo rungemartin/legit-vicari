@@ -73,6 +73,16 @@ forge install -e development # first time only, choose your site and Jira
 forge tunnel                 # local development against the installed app
 ```
 
+## Dependency audit
+
+`npm audit` reports findings in packages this project does not depend on directly. They come in through `@forge/react`, `@forge/bridge` and `eslint`. The state and the reasoning:
+
+- **Fixed by an override.** `prosemirror-view` is held at `^1.44.0` through the `overrides` block in `package.json`. It arrives via `@atlaskit/forge-react-types` and the version Atlassian pins is below the patched `1.42.3`. The override stays inside the same major, so it carries no API risk, and it clears every high severity finding in the Atlaskit chain.
+- **Left alone on purpose.** `glob`, `minimatch` and `markdown-it` inside `@forge/manifest`, a transitive dependency of `@forge/bridge`. Fixing them would mean overriding Atlassian's internal packages across major versions, and the result cannot be validated short of a full deploy. These are denial of service and traversal findings in build time tooling, not in anything the app exposes. Atlassian owns this chain.
+- **Dev only.** `js-yaml` and `flatted` come from `eslint` 8, which is end of life. The real fix is eslint 9 with flat config. Not worth doing before the Codegeist deadline; nothing here is shipped.
+
+Do not run `npm audit fix --force` to make the report quieter. What npm proposes is a downgrade of `@forge/react` to an older major.
+
 ## Roadmap
 
 1. Scoring engine: concentration, coverage, criticality, tested against the demo dataset
