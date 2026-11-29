@@ -1,81 +1,189 @@
-// Projektseite der App (US-21).
+// Projektseite der App: die Rangliste der Prozesse nach Wissensrisiko (US-22).
 //
-// Das Grundgerüst: eine installierbare Seite, die im Projekt erscheint und
-// belegt, dass die Verdrahtung steht, also Frontend über die Bridge zum
-// Resolver und von dort an den mitgelieferten Datensatz.
+// Diese Ansicht ist die Tabellenvariante der Risiko-Matrix. Sie zeigt dieselben
+// Werte, die der Streuplot später in der Fläche zeigt, und ist bewusst zuerst
+// gebaut: sie braucht nur UI Kit, keinen zweiten Build, und sie trägt die
+// Aussage des Produkts auch ohne Grafik. Der Streuplot kommt obendrauf (US-23).
 //
-// Bewusst noch keine Risiko-Matrix und keine Detailansicht. Die kommen in
-// US-22 und US-23, sobald die Berechnung über den geplanten Lauf (US-26) in
-// den Speicher schreibt (US-27).
+// Die Reihenfolge ist fest, absteigend nach Risiko, und nicht sortierbar. Das
+// ist Absicht: die Spalten enthalten Anteile und Indexwerte, und eine Sortierung
+// über formatierte Zellen würde "91%" vor "9%" einsortieren. Die Datenschicht
+// sortiert nach der Zahl, nicht nach dem Text.
 //
 // Die Oberfläche ist englisch, weil die App im Marketplace und vor den Judges
 // englisch auftritt. Kommentare bleiben deutsch wie im übrigen Code.
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
+  DynamicTable,
   Inline,
   Lozenge,
   SectionMessage,
   Spinner,
   Stack,
   Text,
+  Tooltip,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
 
+// Anteile werden als Prozent gezeigt, Indexwerte als Zahl. Der Unterschied ist
+// inhaltlich: "91 Prozent der Haltezeit" ist ein messbarer Anteil, ein
+// Kritikalitätsindex von 0.90 ist eine gewichtete Kennzahl und keine Menge von
+// irgendetwas. Beides gleich zu formatieren würde den Index wie eine Messung
+// aussehen lassen.
+const asShare = (value) => `${Math.round(value * 100)}%`;
+const asIndex = (value) => value.toFixed(2);
+
+// Die Gründe aus der Datenschicht in Sätze für den Kunden.
+//
+// Die Schlüssel sind dieselben Zeichenketten wie GAP_NO_EXECUTIONS und
+// GAP_NO_ACTOR_DATA in src/matrix/buildMatrix.js, hier aber absichtlich
+// wiederholt statt importiert: ein Import würde die ganze Scoring-Schicht in das
+// Frontend-Bundle ziehen, obwohl das Frontend nur zwei Beschriftungen braucht.
+const GAP_REASONS = {
+  noExecutionsInWindow: 'No executions in this window, so there is nothing to measure yet.',
+  noActorData: 'Executions were found, but none of them says who did the work.',
+};
+
 const App = () => {
-  const [status, setStatus] = useState(null);
+  const [matrix, setMatrix] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    invoke('getAppStatus')
-      .then(setStatus)
+    invoke('getRiskMatrix')
+      .then(setMatrix)
       .catch((cause) => setError(String(cause)));
   }, []);
 
   if (error) {
     return (
-      <SectionMessage appearance="error" title="The app could not load its status">
+      <SectionMessage appearance="error" title="The risk matrix could not be loaded">
         <Text>{error}</Text>
       </SectionMessage>
     );
   }
 
-  if (!status) {
-    return <Spinner size="medium" label="Loading" />;
+  if (!matrix) {
+    return <Spinner size="medium" label="Computing risk scores" />;
   }
+
+  const head = {
+    cells: [
+      { key: 'process', content: 'Process', width: 26 },
+      { key: 'score', content: 'Risk', width: 8 },
+      { key: 'concentration', content: 'Top person, by handling time', width: 14 },
+      { key: 'assignee', content: 'Top person, by assignee', width: 12 },
+      { key: 'coverage', content: 'Coverage', width: 10 },
+      { key: 'criticality', content: 'Criticality', width: 10 },
+      { key: 'executions', content: 'Executions', width: 10 },
+    ],
+  };
+
+  const rows = matrix.points.map((point) => ({
+    key: point.processId,
+    cells: [
+      {
+        key: 'process',
+        content: (
+          <Stack space="space.050">
+            <Text weight="bold">{point.label}</Text>
+            <Inline space="space.050" alignBlock="center">
+              {/* Datenqualität steht an der Zeile, nicht in einer Fussnote. Ein
+                  Wert, der auf dünner Grundlage steht, muss das dort sagen, wo
+                  er gelesen wird. */}
+              {point.degraded && (
+                <Tooltip content="Less than a quarter of the handling time could be attributed to a person. Treat this row as an indication, not a measurement.">
+                  <Lozenge appearance="moved">Thin data</Lozenge>
+                </Tooltip>
+              )}
+              {point.docLinkBasis === 'none' && (
+                <Tooltip content="No documentation could be linked to this process.">
+                  <Lozenge appearance="removed">No docs</Lozenge>
+                </Tooltip>
+              )}
+              {point.rareProcess && (
+                <Tooltip content="Four or fewer executions in the window. Rare does not mean harmless: these are often the processes nobody has practised.">
+                  <Lozenge>Rare</Lozenge>
+                </Tooltip>
+              )}
+            </Inline>
+          </Stack>
+        ),
+      },
+      { key: 'score', content: <Text weight="bold">{asIndex(point.score)}</Text> },
+      { key: 'concentration', content: <Text>{asShare(point.concentration)}</Text> },
+      {
+        key: 'assignee',
+        content: (
+          <Text color="color.text.subtle">{asShare(point.assigneeTopPersonShare)}</Text>
+        ),
+      },
+      { key: 'coverage', content: <Text>{asShare(point.coverage)}</Text> },
+      { key: 'criticality', content: <Text>{asIndex(point.criticality)}</Text> },
+      { key: 'executions', content: <Text>{point.executionCount}</Text> },
+    ],
+  }));
 
   return (
     <Stack space="space.200">
       {/* Keine Überschrift mit dem Modultitel: Jira rendert ihn bereits als
           Seitenkopf, eine zweite im Seiteninhalt stünde doppelt da. */}
+      <Inline space="space.100" alignBlock="center">
+        {matrix.source === 'demo' && (
+          <Tooltip content="These numbers come from the dataset bundled with the app, not from this project.">
+            <Lozenge appearance="new">Demo data</Lozenge>
+          </Tooltip>
+        )}
+        <Text color="color.text.subtle">
+          {asDate(matrix.window.from)} to {asDate(matrix.window.to)}, {matrix.counts.total}{' '}
+          processes, {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
+        </Text>
+      </Inline>
+
       <Text color="color.text.subtle">
-        Vicari finds the service processes that depend on a single person, before that person goes on
-        leave, changes teams or quits.
+        Concentration is measured from how long each person held the ticket, not from who closed it.
+        Where the two columns disagree, the assignee view is the one that misses the risk.
       </Text>
 
-      <SectionMessage appearance="information" title="No scores have been computed yet">
-        <Text>
-          The scoring engine is in place, but nothing has run against this project. The scheduled
-          computation and the risk matrix are still being built.
-        </Text>
-      </SectionMessage>
-
-      <Stack space="space.100">
-        <Text weight="bold">Bundled demo dataset</Text>
-        <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="success">Available</Lozenge>
+      {!matrix.coverageHasDataBasis && (
+        <SectionMessage
+          appearance="warning"
+          title="No documentation could be linked to any process"
+        >
           <Text>
-            {status.demo.processCount} processes, {asDate(status.demo.window.from)} to{' '}
-            {asDate(status.demo.window.to)}
+            Three of the five coverage checks depend on finding a document, so coverage reads as
+            zero everywhere in this run. Read the coverage column as unknown rather than as missing
+            documentation until the link between request types and documentation is configured.
           </Text>
-        </Inline>
-        <Text color="color.text.subtlest">
-          The dataset ships inside the app, so demo mode works on a fresh site with no history of
-          its own.
-        </Text>
-      </Stack>
+        </SectionMessage>
+      )}
+
+      <DynamicTable
+        head={head}
+        rows={rows}
+        caption="Service processes by knowledge risk, highest first"
+        isFixedSize
+        emptyView={<Text>No process in this window could be scored.</Text>}
+      />
+
+      {matrix.dataGaps.length > 0 && (
+        <Stack space="space.100">
+          <Text weight="bold">Not scored</Text>
+          <Text color="color.text.subtle">
+            These processes are kept out of the ranking on purpose. A score of zero would read as
+            &quot;no risk&quot;, and that is not what is known about them.
+          </Text>
+          {matrix.dataGaps.map((gap) => (
+            <Inline key={gap.processId} space="space.100" alignBlock="center">
+              <Lozenge appearance="default">No data</Lozenge>
+              <Text weight="bold">{gap.label}</Text>
+              <Text color="color.text.subtle">{GAP_REASONS[gap.reason]}</Text>
+            </Inline>
+          ))}
+        </Stack>
+      )}
     </Stack>
   );
 };
