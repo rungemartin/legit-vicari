@@ -59,16 +59,12 @@ Prerequisites: Node.js 24 (the Forge runtime is `nodejs24.x`), the [Forge CLI](h
 
 ```sh
 npm install
-npx tsc -p .                 # type check, no output files
+npm run lint                 # JavaScript and JSX
+npm run typecheck            # the data model contract, no output files
 forge deploy -e development
 forge install -e development # first time only, choose your site and Jira
 forge tunnel                 # local development against the installed app
 ```
-
-## Known issues
-
-- `npm run lint` fails on `.ts` files because the template ESLint config has no TypeScript parser.
-- The Forge template pulled prerelease versions of `@forge/bridge` and `@forge/react`. Pin them to stable releases before the first production deploy.
 
 ## Roadmap
 

@@ -1,11 +1,11 @@
 modules:
   jira:projectPage:
-    - key: legit-vicari-hello-world-project-page
+    - key: vicari-project-page
       resource: main
       resolver:
         function: resolver
       render: native
-      title: legit-vicari
+      title: Vicari
   function:
     - key: resolver
       handler: index.handler
