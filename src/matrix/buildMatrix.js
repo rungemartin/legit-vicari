@@ -13,6 +13,19 @@ import { countExecutionsInWindow } from '../scoring/criticality.js';
 import { coverageHasDataBasis, DOC_LINK_BASIS_NONE } from '../scoring/coverage.js';
 
 /**
+ * Warum ein Prozess keinen Score hat.
+ *
+ * Beide Fälle enden in concentrationBasis 'none' (Stufe 3 der Leiter aus
+ * US-17), bedeuten für den Kunden aber Verschiedenes: im ersten Fall gibt es
+ * nichts zu messen, im zweiten liegen Ausführungen vor, aus denen sich keine
+ * Person ableiten lässt. Nur der zweite Fall ist ein Hinweis auf ein Problem in
+ * der Datenerhebung, und die Oberfläche muss die beiden auseinanderhalten
+ * können (US-23).
+ */
+export const GAP_NO_EXECUTIONS = 'noExecutionsInWindow';
+export const GAP_NO_ACTOR_DATA = 'noActorData';
+
+/**
  * Kohortenwerte über alle Prozesse eines Laufs.
  *
  * Die Kritikalität braucht das grösste Volumen im Lauf als Bezugspunkt (US-19).
@@ -64,7 +77,11 @@ export function buildMatrix(dataset, computedAt) {
     };
 
     if (breakdown.score === null) {
-      dataGaps.push(common);
+      dataGaps.push({
+        ...common,
+        reason:
+          breakdown.signals.executionCount === 0 ? GAP_NO_EXECUTIONS : GAP_NO_ACTOR_DATA,
+      });
       continue;
     }
 

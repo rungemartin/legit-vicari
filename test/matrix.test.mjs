@@ -7,7 +7,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildMatrix, buildCohort } from '../src/matrix/buildMatrix.js';
+import {
+  buildMatrix,
+  buildCohort,
+  GAP_NO_EXECUTIONS,
+  GAP_NO_ACTOR_DATA,
+} from '../src/matrix/buildMatrix.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 
 const COMPUTED_AT = '2026-12-01T00:00:00.000Z';
@@ -42,6 +47,44 @@ test('Im Demo-Datensatz ist genau ein Prozess unbewertbar', () => {
   assert.equal(matrix.dataGaps.length, 1);
   assert.equal(matrix.dataGaps[0].processId, 'rt-badge-reissue');
   assert.equal(matrix.dataGaps[0].concentrationBasis, 'none');
+  assert.equal(matrix.dataGaps[0].reason, GAP_NO_EXECUTIONS);
+});
+
+test('Die beiden Gründe für eine Datenlücke werden unterschieden', () => {
+  // Nichts zu messen gegen Ausführungen ohne ableitbare Person. Beide enden in
+  // Basis 'none', nur der zweite ist ein Hinweis auf ein Problem in der
+  // Datenerhebung.
+  const vorhanden = dataset.processes.find((p) => p.id === 'rt-hardware-request');
+
+  const ohneAusfuehrungen = buildMatrix(
+    { window: dataset.window, processes: [{ ...vorhanden, executions: [] }] },
+    COMPUTED_AT,
+  );
+  assert.equal(ohneAusfuehrungen.dataGaps[0].reason, GAP_NO_EXECUTIONS);
+  assert.equal(ohneAusfuehrungen.dataGaps[0].executionCount, 0);
+
+  const ohnePersonen = buildMatrix(
+    {
+      window: dataset.window,
+      processes: [
+        {
+          ...vorhanden,
+          executions: vorhanden.executions.map((e) => ({
+            ...e,
+            assignments: [],
+            changelogActors: [],
+            finalAssignee: null,
+          })),
+        },
+      ],
+    },
+    COMPUTED_AT,
+  );
+  assert.equal(ohnePersonen.dataGaps[0].reason, GAP_NO_ACTOR_DATA);
+  assert.ok(
+    ohnePersonen.dataGaps[0].executionCount > 0,
+    'hier liegen Ausführungen vor, nur keine Personen daran',
+  );
 });
 
 test('Punkte sind absteigend nach Score sortiert', () => {
