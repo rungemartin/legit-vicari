@@ -12,7 +12,6 @@
 // englisch auftritt. Kommentare bleiben deutsch wie im übrigen Code.
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Heading,
   Inline,
   Lozenge,
   SectionMessage,
@@ -49,13 +48,12 @@ const App = () => {
 
   return (
     <Stack space="space.200">
-      <Stack space="space.050">
-        <Heading size="medium">Knowledge risk</Heading>
-        <Text color="color.text.subtle">
-          Vicari finds the service processes that depend on a single person, before that person goes
-          on leave, changes teams or quits.
-        </Text>
-      </Stack>
+      {/* Keine Überschrift mit dem Modultitel: Jira rendert ihn bereits als
+          Seitenkopf, eine zweite im Seiteninhalt stünde doppelt da. */}
+      <Text color="color.text.subtle">
+        Vicari finds the service processes that depend on a single person, before that person goes on
+        leave, changes teams or quits.
+      </Text>
 
       <SectionMessage appearance="information" title="No scores have been computed yet">
         <Text>
