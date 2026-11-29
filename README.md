@@ -50,6 +50,8 @@ src/scoring/computeConcentration.js  computeConcentration(): top person share, t
 src/scoring/computeCoverage.js  computeCoverage(): five coverage checks, doc link ladder, named thresholds
 src/demo/dataset.js       Generated demo dataset (8 people, 10 processes, 12 months)
 src/demo/loadDemoDataset.js  loadDemoDataset(): returns { processes, window }, same shape as live mode
+src/scoring/criticality.js  computeCriticality(): volume, compliance and impact weighting (US-19)
+src/scoring/scoreProcess.js scoreProcess(): assembles the ScoreBreakdown (US-19)
 src/demo/storage.js       Writes the demo dataset to Forge storage and reads it back
 scripts/generate-demo-dataset.mjs  Deterministic generator for src/demo/dataset.js
 test/                     Tests (node:test), run with npm test
