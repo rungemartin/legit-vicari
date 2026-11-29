@@ -57,6 +57,10 @@ export function scoreProcess(input, window, cohort, computedAt) {
       degraded: concentration.degraded || noConcentrationData,
       automationShare: input.automationShare,
       coverageChecks: coverage.checks,
+      // Woher die Doku-Zuordnung stammt. Ohne dieses Signal sieht eine Instanz
+      // ohne jede Doku-Verknüpfung wie eine gemessene schlechte Absicherung aus,
+      // und das hebt jeden Score (US-44).
+      docLinkBasis: coverage.docLinkBasis,
     },
     computedAt,
   };
