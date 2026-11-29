@@ -47,6 +47,7 @@ The scoring layer never sees names or Atlassian account IDs. People are represen
 manifest.yml              Forge manifest (jira:projectPage, resolver)
 src/model/types.ts        Data model: the contract between data, scoring and UI
 src/scoring/computeConcentration.js  computeConcentration(): top person share, time weighted per execution (US-17)
+src/scoring/computeCoverage.js  computeCoverage(): five coverage checks, doc link ladder, named thresholds
 src/demo/dataset.js       Generated demo dataset (8 people, 10 processes, 12 months)
 src/demo/loadDemoDataset.js  loadDemoDataset(): returns { processes, window }, same shape as live mode
 src/demo/storage.js       Writes the demo dataset to Forge storage and reads it back
