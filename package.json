@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "lint": "eslint \"src/**/*.{js,jsx}\"",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "node --no-warnings --test \"test/**/*.test.mjs\"",
+    "generate:demo": "node scripts/generate-demo-dataset.mjs"
   },
   "devDependencies": {
     "eslint": "^8.56.0",
@@ -15,6 +17,7 @@
   },
   "dependencies": {
     "@forge/bridge": "7.4.0",
+    "@forge/kvs": "2.1.3",
     "@forge/react": "12.6.0",
     "@forge/resolver": "2.0.2",
     "react": "^18.2.0"
