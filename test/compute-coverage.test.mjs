@@ -7,7 +7,7 @@ import {
   MIN_EXECUTOR_SHARE,
   computeCoverage,
   coverageHasDataBasis,
-} from '../src/scoring/computeCoverage.js';
+} from '../src/scoring/coverage.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 
 const WINDOW = { from: '2025-12-01T00:00:00.000Z', to: '2026-11-30T00:00:00.000Z' };

@@ -44,20 +44,20 @@ The scoring layer never sees names or Atlassian account IDs. People are represen
 ## Repository layout
 
 ```
-manifest.yml              Forge manifest (jira:projectPage, resolver)
-src/model/types.ts        Data model: the contract between data, scoring and UI
-src/scoring/computeConcentration.js  computeConcentration(): top person share, time weighted per execution (US-17)
-src/scoring/computeCoverage.js  computeCoverage(): five coverage checks, doc link ladder, named thresholds
-src/demo/dataset.js       Generated demo dataset (8 people, 10 processes, 12 months)
-src/demo/loadDemoDataset.js  loadDemoDataset(): returns { processes, window }, same shape as live mode
-src/scoring/criticality.js  computeCriticality(): volume, compliance and impact weighting (US-19)
-src/scoring/scoreProcess.js scoreProcess(): assembles the ScoreBreakdown (US-19)
-src/demo/storage.js       Writes the demo dataset to Forge storage and reads it back
+manifest.yml                       Forge manifest (jira:projectPage, resolver)
+src/model/types.ts                 Data model: the contract between data, scoring and UI
+src/scoring/concentration.js       computeConcentration(): top person share, time weighted per execution (US-17)
+src/scoring/coverage.js            computeCoverage(): the five coverage checks and the doc link ladder (US-18)
+src/scoring/criticality.js         computeCriticality(): volume, compliance and impact weighting (US-19)
+src/scoring/score.js               scoreProcess(): assembles the ScoreBreakdown (US-19)
+src/demo/dataset.js                Generated demo dataset (8 people, 10 processes, 12 months)
+src/demo/loadDemoDataset.js        loadDemoDataset(): returns { processes, window }, same shape as live mode
+src/demo/storage.js                Writes the demo dataset to Forge storage and reads it back
 scripts/generate-demo-dataset.mjs  Deterministic generator for src/demo/dataset.js
-test/                     Tests (node:test), run with npm test
-src/frontend/index.jsx    UI Kit frontend
-src/resolvers/index.js    Resolver functions
-src/index.js              Function entry point
+test/                              Tests (node:test), run with npm test
+src/frontend/index.jsx             UI Kit frontend
+src/resolvers/index.js             Resolver functions
+src/index.js                       Function entry point
 ```
 
 `src/model/types.ts` is a contract. Change it deliberately and with a ticket, every other part of the app builds on it.
@@ -70,27 +70,28 @@ Prerequisites: Node.js 24 (the Forge runtime is `nodejs24.x`), the [Forge CLI](h
 npm install
 npm run lint                 # JavaScript and JSX
 npm run typecheck            # the data model contract, no output files
-npm test                     # see "The test suite is red on purpose" below
+npm test                     # 107 tests, all green
 npm run generate:demo        # regenerate src/demo/dataset.js (deterministic, fixed seed)
 forge deploy -e development
 forge install -e development # first time only, choose your site and Jira
 forge tunnel                 # local development against the installed app
 ```
 
-### The test suite is red on purpose
+### How the tests are organised
 
-`npm test` reports 24 passing and 4 failing files. That is the intended state, not a broken checkout.
+`npm test` runs 107 tests and they are all green.
 
-The four failing files hold the expected values for the scoring engine. They were written before the engine exists, so that whoever implements it has an objective pass or fail instead of a judgement on their own work. Each fails with `ERR_MODULE_NOT_FOUND` for a module under `src/scoring/` that has not been written yet:
+The suite has two layers, and the distinction matters:
 
-| Test file | Waiting for | Specified in |
+| Layer | Files | Written |
 |---|---|---|
-| `test/concentration.test.mjs` | `src/scoring/concentration.js` | US-17 |
-| `test/coverage.test.mjs` | `src/scoring/coverage.js` | US-18 |
-| `test/criticality.test.mjs` | `src/scoring/criticality.js` | US-19 |
-| `test/score.test.mjs` | `src/scoring/score.js` | US-19 |
+| The oracle | `test/expected-values.mjs`, `test/concentration.test.mjs`, `test/coverage.test.mjs`, `test/criticality.test.mjs`, `test/score.test.mjs` | Before the scoring engine existed (US-20) |
+| Implementation tests | `test/compute-concentration.test.mjs`, `test/compute-coverage.test.mjs`, `test/scoring-details.test.mjs` | Alongside the implementation (US-17 to US-19) |
+| Dataset integrity | `test/demo-dataset.test.mjs` | With the generator (US-16) |
 
-The expected values live in `test/expected-values.mjs`, each annotated with the ticket it came from. **Implementing the engine means making these green without editing anything under `test/`.** Changing an expected value changes a product decision, and that goes through the ticket, not through the test file.
+Every expected value in `test/expected-values.mjs` carries the ticket it came from. Those numbers are product decisions. Changing one goes through its ticket, not through the test file. The implementation tests are free to grow with the code; they cover details the oracle does not, such as window edges, the cap above the cohort maximum, and that the input objects are never mutated.
+
+One thing worth knowing about `test/scoring-details.test.mjs`: its `scoreProcess` tests run against doubles for `computeConcentration` and `computeCoverage`, so they verify the assembly and the call order, not the real composition. `test/score.test.mjs` is what checks `scoreProcess` against the real parts.
 
 ## Dependency audit
 

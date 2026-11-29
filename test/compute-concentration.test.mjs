@@ -3,7 +3,7 @@
 // Aufruf: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeConcentration } from '../src/scoring/computeConcentration.js';
+import { computeConcentration } from '../src/scoring/concentration.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 
 const DAY = 24 * 60 * 60 * 1000;

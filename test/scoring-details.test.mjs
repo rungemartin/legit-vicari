@@ -1,5 +1,14 @@
-// Tests für Kritikalität und Gesamtscore (US-19).
-// Aufruf: npm test
+// Implementierungsnahe Tests zu US-19, geschrieben zusammen mit der Umsetzung.
+//
+// Ergaenzen das Orakel aus US-20, sie ersetzen es nicht. Die verbindlichen
+// Erwartungswerte stehen in test/expected-values.mjs und werden in
+// test/criticality.test.mjs und test/score.test.mjs geprueft. Diese Datei hiess
+// urspruenglich test/criticality.test.mjs und wurde beim Zusammenfuehren
+// umbenannt, weil dieser Name bereits vom Orakel belegt ist.
+//
+// Besonderheit: die scoreProcess-Tests weiter unten laufen gegen Doubles fuer
+// computeConcentration und computeCoverage, nicht gegen die echten Funktionen.
+// Gegen die echten Teilfunktionen prueft test/score.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, copyFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -152,14 +161,14 @@ test('Demo-Datensatz: Kritikalität aller Prozesse liegt zwischen 0 und 1', () =
 // --- scoreProcess ----------------------------------------------------------
 // computeConcentration (US-17) und computeCoverage (US-18) liegen in eigenen
 // Tickets. Damit scoreProcess unabhängig davon prüfbar ist, kopiert der Test die
-// echten Dateien scoreProcess.js und criticality.js in ein Temp-Verzeichnis und
+// echten Dateien score.js und criticality.js in ein Temp-Verzeichnis und
 // legt daneben Doubles, die ihre Aufrufe mitzählen.
 
 async function loadScoreProcess({ basis = 'holderTime' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'vicari-score-'));
   mkdirSync(join(dir, 'scoring'));
   const here = new URL('../src/scoring/', import.meta.url);
-  for (const file of ['scoreProcess.js', 'criticality.js']) {
+  for (const file of ['score.js', 'criticality.js']) {
     copyFileSync(new URL(file, here), join(dir, 'scoring', file));
   }
   writeFileSync(
@@ -187,7 +196,7 @@ export function computeCoverage(input, window, actorShares) {
 }`,
   );
   const url = (name) => pathToFileURL(join(dir, 'scoring', name)).href;
-  const { scoreProcess } = await import(url('scoreProcess.js'));
+  const { scoreProcess } = await import(url('score.js'));
   const { calls } = await import(url('concentration.js'));
   return { scoreProcess, calls };
 }
