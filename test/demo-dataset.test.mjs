@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
+import { buildMatrix } from '../src/matrix/buildMatrix.js';
 import {
   DEMO_PROCESS_IDS_KEY,
   DEMO_WINDOW_KEY,
@@ -44,6 +45,16 @@ function topFinalAssigneeShare(process) {
 }
 
 const isReassigned = (e) => e.assignments.filter((a) => a.actorId !== null).length > 1;
+
+// Weicht der finale Assignee vom Halter mit der längsten Haltezeit ab?
+function finalDiffersFromLongestHolder(execution) {
+  const held = new Map();
+  for (const a of execution.assignments) {
+    if (a.actorId) held.set(a.actorId, (held.get(a.actorId) ?? 0) + ms(a.to) - ms(a.from));
+  }
+  const longest = [...held.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  return longest !== execution.finalAssignee;
+}
 
 test('Form: ProcessInput und TimeWindow nach src/model/types.ts', () => {
   assert.deepEqual(Object.keys(loadDemoDataset()).sort(), ['processes', 'window']);
@@ -170,19 +181,18 @@ test('Saisonalität: konstante Grundlast, zwei Spitzenmonate mit dem 1,3- bis 3-
   for (const n of sorted.filter((n) => n / base < 1.3)) assert.ok(n / base >= 0.8);
 });
 
-test('Umzuweisungen: Rate etwa 15 %, Anteil bei finalem Assignee ungleich längstem Halter 5 bis 15 %', () => {
-  const reassigned = allExecutions.filter(isReassigned).length / allExecutions.length;
-  assert.ok(reassigned >= 0.1 && reassigned <= 0.2, `Rate ${reassigned}`);
-  let mismatch = 0;
-  for (const e of allExecutions.filter(isReassigned)) {
-    const held = new Map();
-    for (const a of e.assignments) {
-      if (a.actorId) held.set(a.actorId, (held.get(a.actorId) ?? 0) + ms(a.to) - ms(a.from));
-    }
-    const longest = [...held.entries()].sort((a, b) => b[1] - a[1])[0][0];
-    if (longest !== e.finalAssignee) mismatch++;
-  }
-  assert.ok(mismatch / allExecutions.length >= 0.05 && mismatch / allExecutions.length <= 0.15);
+test('Umzuweisungen: Rate etwa 15 %, finaler Assignee ungleich längstem Halter bei 5 bis 15 % aller und 25 bis 45 % der umgewiesenen Ausführungen', () => {
+  const reassigned = allExecutions.filter(isReassigned);
+  const rate = reassigned.length / allExecutions.length;
+  assert.ok(rate >= 0.1 && rate <= 0.2, `Rate ${rate}`);
+  const mismatch = reassigned.filter(finalDiffersFromLongestHolder).length;
+  // Korridor aus US-40, gemessen in drei Instanzen: 4 / 17 / 5 %.
+  const ofAll = mismatch / allExecutions.length;
+  assert.ok(ofAll >= 0.05 && ofAll <= 0.15, `Anteil an allen Ausführungen ${ofAll}`);
+  // Korridor aus US-40, gemessen in drei Instanzen: 25 / 44 / 40 %. Liegt der
+  // Datensatz darüber, übertreibt die Demo die Aussage des Produkts (US-43).
+  const ofReassigned = mismatch / reassigned.length;
+  assert.ok(ofReassigned >= 0.25 && ofReassigned <= 0.45, `Anteil an umgewiesenen Ausführungen ${ofReassigned}`);
 });
 
 test('Unzugewiesene Phasen: ein Teil ohne Wartezeit, ein Teil fast vollständig unzugewiesen', () => {
@@ -208,6 +218,22 @@ test('Abdeckung: Doku an 0 bis 40 % der Prozesse, Alter und nie überarbeitet na
   assert.ok(docs.some((d) => ageMonths(d) >= 24));
   const neverReviewed = docs.filter((d) => d.lastReviewedAt === null).length / docs.length;
   assert.ok(neverReviewed >= 0.4 && neverReviewed <= 0.7, `nie überarbeitet ${neverReviewed}`);
+});
+
+test('Verknüpfungsleiter: nur Stufe 1 und 2, beide kommen vor, Stufe 3 nicht (US-18, US-43)', () => {
+  // Stufe 3 ist eine Admin-Konfiguration. Die App setzt sie im Hackathon nicht
+  // um, der Datensatz darf keinen Zustand zeigen, den sie nicht erzeugen kann.
+  const bases = processes.flatMap((p) => p.docs).map((d) => d.linkBasis);
+  assert.ok(!bases.includes('configured'));
+  assert.ok(bases.includes('requestTypeLink'));
+  assert.ok(bases.includes('spaceAndTitleMatch'));
+});
+
+test('Absicherungsachse der Risiko-Matrix: mindestens fünf verschiedene Stufen, auch 0,6 oder 0,8 (US-22, US-43)', () => {
+  const matrix = buildMatrix(loadDemoDataset(), '2026-12-01T00:00:00.000Z');
+  const levels = new Set(matrix.points.map((point) => point.coverage));
+  assert.ok(levels.size >= 5, `Stufen ${[...levels].sort()}`);
+  assert.ok(levels.has(0.6) || levels.has(0.8));
 });
 
 test('actorId sind undurchsichtige Schlüssel, keine Namen und keine accountIds', () => {

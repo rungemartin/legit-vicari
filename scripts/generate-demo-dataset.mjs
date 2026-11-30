@@ -18,6 +18,8 @@ const OUTPUT = new URL('../src/demo/dataset.js', import.meta.url);
 
 // ---------------------------------------------------------------------------
 // Zufall: mulberry32 mit festem Seed, damit jeder Lauf dieselbe Datei liefert.
+// Der dokumentierte Seed ist 146. Er blieb in US-43 unverändert, die Datei
+// ändert sich dort nur durch die Parameter, nicht durch einen anderen Seed.
 // ---------------------------------------------------------------------------
 const SEED = Number(process.env.SEED ?? 146);
 let state = SEED;
@@ -160,12 +162,24 @@ function sampleReassignCount() {
   return 4 + Math.floor(random() * 2);
 }
 
-// Zeitpunkt einer Umzuweisung als Anteil der Laufzeit: 20 % in den ersten 10 %,
-// 40 % in der Mitte, 40 % im letzten Viertel.
+// Zeitpunkt einer Umzuweisung als Anteil der gehaltenen Spanne (vom ersten
+// Halter bis zum Abschluss): 55 % in den ersten 10 %, 40 % im frühen bis
+// mittleren Bereich, 5 % im letzten Viertel.
+//
+// Nachgeregelt in US-43. Die ursprüngliche Verteilung (20 % früh, 40 % Mitte,
+// 40 % letztes Viertel) hob den Anteil "finaler Assignee ungleich längstem
+// Halter" bei den umgewiesenen Ausführungen auf etwa 61 %, gemessen wurden 25
+// bis 44 % (US-40). Eine Umzuweisung im letzten Viertel lässt dem neuen Halter
+// weniger als ein Viertel der Zeit und erzeugt fast immer eine Abweichung. Dazu
+// kommt: die Pflichtfälle rt-database-access (21 von 21) und rt-software-license
+// (7 von 7) weichen konstruktionsbedingt immer ab. Sie machen gut ein Drittel
+// aller Umzuweisungen aus und lassen sich nicht stellen. Die Verteilung der
+// übrigen Prozesse muss deshalb deutlich früher liegen, damit der Gesamtwert
+// im Korridor von 25 bis 45 % landet.
 function sampleReassignFraction() {
   const r = random();
-  if (r < 0.2) return between(0, 0.1);
-  if (r < 0.6) return between(0.15, 0.6);
+  if (r < 0.55) return between(0, 0.1);
+  if (r < 0.95) return between(0.15, 0.4);
   return between(0.75, 1);
 }
 
@@ -209,9 +223,9 @@ function buildOrdinary(spec, durationMs) {
   if (reassigned && remaining > 10 * MINUTE) {
     const times = [];
     for (let k = sampleReassignCount(); k > 0; k--) {
-      let at = durationMs * sampleReassignFraction();
-      if (at <= firstAt + MINUTE) at = firstAt + remaining * between(0.15, 0.95);
-      times.push(roundToSecond(at));
+      // Gerechnet ab der ersten Zuweisung: so liegt jeder Zeitpunkt hinter dem
+      // ersten Halter und der Anteil trifft auch bei langer Wartezeit zu.
+      times.push(roundToSecond(firstAt + remaining * sampleReassignFraction()));
     }
     times.sort((a, b) => a - b);
     let previous = firstAt;
@@ -353,7 +367,9 @@ const SPECS = [
     label: 'VPN and remote access',
     count: 170,
     duration: [1, 5, 15],
-    reassignRate: 0.12,
+    // US-43: 0,12 -> 0,06. Eine frühe Umzuweisung gibt dem neuen Halter den
+    // Grossteil der Zeit. Bei 12 % fiel der Zeitanteil von ACTOR_1 unter 85 %.
+    reassignRate: 0.06,
     weights: { [P.P1]: 0.91, [P.P2]: 0.05, [P.P3]: 0.015, [P.P4]: 0.015, [P.P5]: 0.01 },
     docs: [],
     deputyNamed: false,
@@ -393,7 +409,8 @@ const SPECS = [
     label: 'Standard account provisioning',
     count: 70,
     duration: [1, 5, 15],
-    reassignRate: 0.15,
+    // US-43: 0,15 -> 0,30, hält die Gesamtrate bei etwa 15 % (siehe rt-vpn-access).
+    reassignRate: 0.3,
     automationShare: 0.8,
     weights: { [P.P3]: 0.3, [P.P4]: 0.25, [P.P5]: 0.15, [P.P2]: 0.3 },
     docs: [],
@@ -418,7 +435,10 @@ const SPECS = [
         hasOwner: true,
         inboundLinkCount: 2,
         executability: 'partial',
-        linkBasis: 'configured',
+        // US-43: war 'configured' (Stufe 3). US-18 setzt für den Hackathon nur
+        // Stufe 1 und 2 um, die App kann Stufe 3 nicht erzeugen. Der unsichere
+        // Fall bleibt damit in der Detailansicht (US-23) sichtbar.
+        linkBasis: 'spaceAndTitleMatch',
       },
     ],
     deputyNamed: false,
@@ -469,9 +489,24 @@ const SPECS = [
     label: 'Hardware request',
     count: 24,
     duration: [7, 25, 50],
-    reassignRate: 0.2,
+    // US-43: 0,2 -> 0,3, hält die Gesamtrate bei etwa 15 % (siehe rt-vpn-access).
+    reassignRate: 0.3,
     weights: { [P.P2]: 0.26, [P.P3]: 0.24, [P.P4]: 0.2, [P.P5]: 0.16, [P.P6]: 0.1, [P.P7]: 0.04 },
-    docs: [],
+    // US-43: Doku ergänzt, damit die Absicherungsachse der Risiko-Matrix den Wert
+    // 0,6 annimmt (Doku vorhanden, geprüft, mehrere Ausführende; nur teilweise
+    // ausführbar, keine Vertretung). Vier von zehn Prozessen haben damit Doku,
+    // die Obergrenze von 40 % ist erreicht.
+    docs: [
+      {
+        id: 'doc-hardware-request',
+        lastModifiedAt: '2026-03-09T10:20:00.000Z',
+        lastReviewedAt: '2026-03-09T10:20:00.000Z',
+        hasOwner: true,
+        inboundLinkCount: 3,
+        executability: 'partial',
+        linkBasis: 'requestTypeLink',
+      },
+    ],
     deputyNamed: false,
     slaOrCompliance: false,
     impactOnFailure: 'low',
@@ -498,7 +533,9 @@ const SPECS = [
     rare: true,
     scripted: (durationMs) => {
       const firstAt = roundToSecond(durationMs * 0.1);
-      const secondAt = roundToSecond(durationMs * 0.55);
+      // US-43: 0,55 -> 0,4. Bei 0,55 hielten beide Personen gleich lang (je 45 %),
+      // "längster Halter" war Zufall. Jetzt hält der finale Assignee eindeutig am längsten.
+      const secondAt = roundToSecond(durationMs * 0.4);
       return {
         changes: [
           { at: 0, actor: null },
@@ -660,6 +697,10 @@ const HEADER = `// Demo-Datensatz (US-16). Erzeugt von scripts/generate-demo-dat
 //   - rt-audit-evidence hat keine Umzuweisung, rt-badge-reissue keine Ausführung.
 //   - Zuweisungen enthalten unzugewiesene Phasen (actorId null).
 //   - Spitzenmonate nach resolvedAt: März 2026 (2,4-fach) und September 2026 (1,6-fach).
+//   - Finaler Assignee ungleich längstem Halter: 5 bis 15 % aller Ausführungen und
+//     25 bis 45 % der umgewiesenen Ausführungen (Korridore aus US-40, US-43).
+//   - Doku-Verknüpfung nur auf Stufe 1 und 2 (requestTypeLink, spaceAndTitleMatch).
+//     Stufe 3 (configured) setzt die App im Hackathon nicht um (US-18).
 `;
 
 const actorLines = TEAM.map((slot, i) => `const ACTOR_${i + 1} = ${quote(ACTOR[slot])};`).join('\n');
