@@ -11,6 +11,7 @@ import {
   layoutPoints,
   rowMarkerSvg,
 } from '../src/frontend/matrixSvg.js';
+import { errorDetail, MAX_DETAIL_LENGTH } from '../src/frontend/errorText.js';
 import { buildMatrix } from '../src/matrix/buildMatrix.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 
@@ -146,4 +147,33 @@ test('Eine duenne Datengrundlage wird auch in der Tabelle hohl gezeichnet', () =
   const degraded = matrix.points.find((p) => p.degraded);
   assert.ok(degraded, 'Testfall braucht einen Prozess auf duenner Datengrundlage');
   assert.match(rowMarkerSvg(degraded, 1), /stroke-dasharray/);
+});
+
+// --- Fehlertexte (US-51) ---------------------------------------------------
+
+test('Das Praefix "Error:" faellt weg', () => {
+  // Dass es ein Fehler war, steht in der Ueberschrift der Meldung.
+  assert.equal(errorDetail(new Error('Unknown process: rt-xyz')), 'Unknown process: rt-xyz');
+  assert.equal(errorDetail('Error: bridge timeout'), 'bridge timeout');
+});
+
+test('Auch was kein Error ist, wird lesbar', () => {
+  // Ueber die Bridge kommen Zeichenketten und einfache Objekte an.
+  assert.equal(errorDetail('plain string'), 'plain string');
+  assert.equal(errorDetail(404), '404');
+});
+
+test('Ohne lesbaren Inhalt gibt es keine Einzelheit', () => {
+  // Sonst stuende eine leere Zeile unter der Meldung.
+  assert.equal(errorDetail(null), null);
+  assert.equal(errorDetail(undefined), null);
+  assert.equal(errorDetail(new Error('')), null);
+  assert.equal(errorDetail('   '), null);
+});
+
+test('Lange Meldungen werden gekuerzt', () => {
+  // Mit Live-Daten (US-24) kann eine REST-Meldung Teile einer Antwort tragen.
+  const long = errorDetail(new Error('x'.repeat(500)));
+  assert.equal(long.length, MAX_DETAIL_LENGTH);
+  assert.ok(long.endsWith('…'));
 });
