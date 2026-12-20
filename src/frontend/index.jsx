@@ -34,6 +34,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { matrixDataUri, MATRIX_WIDTH, rowMarkerDataUri, MARKER_WIDTH } from './matrixSvg.js';
+import { errorDetail } from './errorText.js';
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
@@ -111,20 +112,27 @@ const App = () => {
     setHandoverError(null);
     invoke('getHandoverPage')
       .then(setHandover)
-      .catch((cause) => setHandoverError(String(cause)))
+      .catch((cause) => setHandoverError({ detail: errorDetail(cause) }))
       .finally(() => setHandoverLoading(false));
   };
 
   useEffect(() => {
     invoke('getRiskMatrix')
       .then(setMatrix)
-      .catch((cause) => setError(String(cause)));
+      .catch((cause) => setError({ detail: errorDetail(cause) }));
   }, []);
 
   if (error) {
     return (
       <SectionMessage appearance="error" title="The risk matrix could not be loaded">
-        <Text>{error}</Text>
+        <Stack space="space.100">
+          <Text>
+            The page could not reach the app. Reloading usually fixes it. If it keeps happening,
+            the app may not be fully installed on this site, and a site administrator can
+            reinstall it.
+          </Text>
+          {error.detail && <Text color="color.text.subtle">{error.detail}</Text>}
+        </Stack>
       </SectionMessage>
     );
   }
@@ -299,7 +307,15 @@ const App = () => {
           </Text>
           {handoverError && (
             <SectionMessage appearance="error" title="The handover page could not be built">
-              <Text>{handoverError}</Text>
+              <Stack space="space.100">
+                <Text>
+                  Try the button again. Nothing above is affected: the ranking and the matrix are
+                  already computed.
+                </Text>
+                {handoverError.detail && (
+                  <Text color="color.text.subtle">{handoverError.detail}</Text>
+                )}
+              </Stack>
             </SectionMessage>
           )}
         </Stack>
