@@ -61,6 +61,21 @@ const footerSpace = xcss({ height: '48px' });
 // sonst steht die Ueberschrift neben ihrer Spalte.
 const numberCell = xcss({ textAlign: 'right' });
 
+// Der Rahmen um die Matrix.
+//
+// Ein Stack mit alignInline="start" hat nicht gewirkt: die Image-Komponente
+// zentriert sich in der Breite, die sie bekommt, und in einem Stack bekommt
+// ein Kind die volle Breite. Dieser Kasten ist genau so breit wie das Bild,
+// also bleibt nichts zu verteilen, egal ob die Zentrierung aus text-align,
+// margin: auto oder Flexbox kommt. textAlign deckt den ersten Fall zusaetzlich
+// direkt ab, und maxWidth faengt ein schmaleres Fenster ab, damit der Kasten
+// nicht aus der Seite laeuft.
+const matrixFrame = xcss({
+  width: `${MATRIX_WIDTH}px`,
+  maxWidth: '100%',
+  textAlign: 'left',
+});
+
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
 
@@ -341,13 +356,13 @@ const App = () => {
           zentriert die Image-Komponente sich in der Seitenbreite, waehrend
           Ueberschrift, Text und Tabelle links stehen. Der Stack umschliesst
           allein das Bild, damit die Tabelle ihre volle Breite behaelt. */}
-      <Stack alignInline="start">
+      <Box xcss={matrixFrame}>
         <Image
           src={matrixDataUri(matrix)}
           alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data. Each point carries its rank, and the same point is repeated beside its row in the table below."
           width={MATRIX_WIDTH}
         />
-      </Stack>
+      </Box>
 
       {/* Die Legende. Ohne sie liest sich die Farbe als Rangfolge: Platz 7 ist
           rot und Platz 6 grau, was wie ein Fehler aussieht und keiner ist. Rot
