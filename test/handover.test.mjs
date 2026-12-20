@@ -1,11 +1,13 @@
-// Tests für die Vorlage der Übergabeseite (US-29).
+// Tests für die Übergabeseite (US-29).
 //
-// Geprüft wird, dass jede Lücke zu einer Massnahme wird und dass die Seite
-// nichts behauptet, was sie nicht weiss. Das Aussehen prüft kein Test.
+// Zwei Ebenen, wie im Rest des Projekts: die Zusicherungen über den Inhalt
+// gelten der Struktur, weil die die Quelle ist. Die Darstellung bekommt eigene,
+// knappe Tests, die nur prüfen, dass nichts verloren geht und nichts
+// unmaskiert durchrutscht.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildHandoverPage } from '../src/handover/buildHandoverPage.js';
+import { buildHandoverPage, renderStorageHtml } from '../src/handover/buildHandoverPage.js';
 import { scoreProcess } from '../src/scoring/score.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 import { buildCohort } from '../src/matrix/buildMatrix.js';
@@ -16,21 +18,47 @@ const cohort = buildCohort(dataset.processes, dataset.window);
 const pageFor = (processId) => {
   const process = dataset.processes.find((p) => p.id === processId);
   const breakdown = scoreProcess(process, dataset.window, cohort);
-  return {
+  const page = buildHandoverPage({
     process,
     breakdown,
-    page: buildHandoverPage({
-      process,
-      breakdown,
-      window: dataset.window,
-      computedAt: '2026-12-20T00:00:00.000Z',
-    }),
-  };
+    window: dataset.window,
+    computedAt: '2026-12-20T00:00:00.000Z',
+  });
+  return { process, breakdown, page };
 };
 
+const allText = (page) =>
+  page.lead +
+  ' ' +
+  page.sections
+    .flatMap((s) => [
+      s.heading,
+      ...s.blocks.flatMap((b) => {
+        if (b.kind === 'paragraph') return [b.text];
+        if (b.kind === 'list') return b.items;
+        if (b.kind === 'actions') return b.items.flatMap((i) => [i.finding, i.action]);
+        if (b.kind === 'table') return [...b.head, ...b.rows.flat()];
+        return [];
+      }),
+    ])
+    .join(' ');
+
+const blocksOfKind = (page, kind) =>
+  page.sections.flatMap((s) => s.blocks.filter((b) => b.kind === kind));
+
 test('Der Titel nennt den Prozess', () => {
-  const { page } = pageFor('rt-database-access');
-  assert.equal(page.title, 'Handover: Database access and permissions');
+  assert.equal(pageFor('rt-database-access').page.title, 'Handover: Database access and permissions');
+});
+
+test('Die Seite hat die fünf Abschnitte aus US-29', () => {
+  const headings = pageFor('rt-database-access').page.sections.map((s) => s.heading);
+  assert.deepEqual(headings, [
+    'Why this process was flagged',
+    'Who is involved',
+    'Documentation that exists',
+    'What is missing, and what to do about it',
+    'What this page does not know',
+  ]);
 });
 
 test('Jede nicht bestandene Prüfung wird zu einer Massnahme', () => {
@@ -39,30 +67,36 @@ test('Jede nicht bestandene Prüfung wird zu einer Massnahme', () => {
   const failed = Object.entries(breakdown.signals.coverageChecks).filter(([, ok]) => !ok);
   assert.ok(failed.length > 0, 'Testfall braucht offene Prüfungen');
 
-  const items = page.body.match(/<li><p><strong>/g) ?? [];
-  assert.equal(items.length, failed.length);
+  const [actions] = blocksOfKind(page, 'actions');
+  assert.ok(actions, 'es muss einen Massnahmenblock geben');
+  assert.equal(actions.items.length, failed.length);
+  for (const item of actions.items) {
+    assert.ok(item.finding.length > 0 && item.action.length > 0);
+  }
 });
 
 test('Ein vollständig abgesicherter Prozess bekommt keine Aufgabenliste', () => {
   const { breakdown, page } = pageFor('rt-password-reset');
   assert.equal(breakdown.coverage, 1);
-  assert.match(page.body, /All five checks pass/);
-  assert.ok(!page.body.includes('<ol>'), 'ohne offene Punkte keine nummerierte Liste');
+  assert.equal(blocksOfKind(page, 'actions').length, 0);
+  assert.match(allText(page), /All five checks pass/);
 });
 
 test('Die Gegenüberstellung steht nur da, wo sie etwas aussagt', () => {
   // Bei rt-database-access gehen Haltezeit und Assignee weit auseinander,
   // bei rt-vpn-access kaum. Der Absatz gehört nur in den ersten Fall.
-  assert.match(pageFor('rt-database-access').page.body, /would have shown/);
-  assert.ok(!pageFor('rt-vpn-access').page.body.includes('would have shown'));
+  assert.match(allText(pageFor('rt-database-access').page), /would have shown/);
+  assert.ok(!/would have shown/.test(allText(pageFor('rt-vpn-access').page)));
 });
 
 test('Namen werden nicht erfunden, sondern als auszufüllen markiert', () => {
   // Die App kennt keine Namen und soll keine behaupten.
   const { page } = pageFor('rt-database-access');
-  assert.match(page.body, /does not store names/);
-  assert.match(page.body, /<em>fill in<\/em>/);
-  assert.ok(!/ACTOR_/.test(page.body), 'keine internen Kennungen auf der Seite');
+  const text = allText(page);
+  assert.match(text, /does not store names/);
+  assert.match(text, /fill in/);
+  assert.ok(!/ACTOR_/.test(text), 'keine internen Kennungen auf der Seite');
+  assert.ok(!/ACTOR_/.test(renderStorageHtml(page)), 'auch nicht im erzeugten HTML');
 });
 
 test('Eine dünne Datengrundlage wird auf der Seite benannt', () => {
@@ -71,18 +105,42 @@ test('Eine dünne Datengrundlage wird auf der Seite benannt', () => {
     return b.signals.degraded && b.score !== null;
   });
   assert.ok(degraded, 'Datensatz braucht einen degradierten Prozess');
-  const { page } = pageFor(degraded.id);
-  assert.match(page.body, /indication, not a measurement/);
+  assert.match(allText(pageFor(degraded.id).page), /indication, not a measurement/);
 });
 
 test('Eine Vermutung bei der Doku-Zuordnung wird als Vermutung ausgewiesen', () => {
   // spaceAndTitleMatch ist Stufe 2 der Leiter und damit unsicher (US-44).
-  const { page } = pageFor('rt-database-access');
-  assert.match(page.body, /this link is a guess/);
+  assert.match(allText(pageFor('rt-database-access').page), /this link is a guess/);
 });
 
 test('Die Seite sagt, was sie nicht weiss', () => {
-  const { page } = pageFor('rt-audit-evidence');
-  assert.match(page.body, /What this page does not know/);
-  assert.match(page.body, /Open work items/);
+  const text = allText(pageFor('rt-audit-evidence').page);
+  assert.match(text, /What this page does not know/);
+  assert.match(text, /Open work items/);
+});
+
+test('Das Storage-Format gibt jeden Abschnitt und jeden Block wieder', () => {
+  const { page } = pageFor('rt-database-access');
+  const html = renderStorageHtml(page);
+  for (const section of page.sections) {
+    assert.ok(html.includes(`<h2>${section.heading}</h2>`), `Abschnitt fehlt: ${section.heading}`);
+  }
+  assert.equal((html.match(/<table>/g) ?? []).length, blocksOfKind(page, 'table').length);
+  assert.equal((html.match(/<ol>/g) ?? []).length, blocksOfKind(page, 'actions').length);
+  assert.equal((html.match(/<ul>/g) ?? []).length, blocksOfKind(page, 'list').length);
+});
+
+test('Das Storage-Format maskiert, was aus den Daten kommt', () => {
+  // Ein Prozessname oder eine Dokumentkennung mit spitzen Klammern darf die
+  // Seite nicht zerlegen. Die Daten kommen später aus einer fremden Instanz.
+  const { process, breakdown } = pageFor('rt-database-access');
+  const page = buildHandoverPage({
+    process: { ...process, docs: [{ ...process.docs[0], id: '<script>x</script>' }] },
+    breakdown,
+    window: dataset.window,
+    computedAt: '2026-12-20T00:00:00.000Z',
+  });
+  const html = renderStorageHtml(page);
+  assert.ok(!html.includes('<script>'), 'spitze Klammern aus Daten müssen maskiert sein');
+  assert.match(html, /&lt;script&gt;/);
 });

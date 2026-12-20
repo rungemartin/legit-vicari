@@ -7,7 +7,9 @@ import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { seedDemoDataset } from '../demo/storage.js';
 import { loadDemoDataset } from '../demo/loadDemoDataset.js';
-import { buildMatrix } from '../matrix/buildMatrix.js';
+import { buildMatrix, buildCohort } from '../matrix/buildMatrix.js';
+import { scoreProcess } from '../scoring/score.js';
+import { buildHandoverPage } from '../handover/buildHandoverPage.js';
 
 const resolver = new Resolver();
 
@@ -49,6 +51,34 @@ resolver.define('getRiskMatrix', () => {
     source: 'demo',
     ...buildMatrix(dataset, new Date().toISOString()),
   };
+});
+
+// Die Übergabeseite zu einem Prozess (US-29, US-30).
+//
+// Gibt die Seite als Struktur zurück, nicht als fertigen Text. Die Oberfläche
+// zeigt sie damit als Vorschau an, und derselbe Aufruf trägt später das
+// Anlegen in Confluence: dann kommt hier `renderStorageHtml` dazu und ein
+// Schreibaufruf, die Struktur bleibt dieselbe.
+//
+// Ohne processId wird der Prozess auf Platz eins genommen. Das ist der Fall,
+// den die Oberfläche heute braucht: der riskanteste Prozess, ein Klick.
+resolver.define('getHandoverPage', ({ payload }) => {
+  const dataset = loadDemoDataset();
+  const cohort = buildCohort(dataset.processes, dataset.window);
+  const matrix = buildMatrix(dataset, new Date().toISOString());
+
+  const processId = payload?.processId ?? matrix.points[0]?.processId;
+  const process = dataset.processes.find((p) => p.id === processId);
+  if (!process) {
+    throw new Error(`Unknown process: ${processId}`);
+  }
+
+  return buildHandoverPage({
+    process,
+    breakdown: scoreProcess(process, dataset.window, cohort),
+    window: dataset.window,
+    computedAt: new Date().toISOString(),
+  });
 });
 
 // Legt den Demo-Datensatz in Forge Storage ab (US-16).
