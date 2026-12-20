@@ -303,17 +303,17 @@ const App = () => {
           Punkte einfaerbt, damit Satz und Bild nicht auseinanderlaufen. */}
       <Heading size="medium">{dangerHeadline(matrix.points)}</Heading>
 
-      <Inline space="space.100" alignBlock="center">
-        {matrix.source === 'demo' && (
-          <Tooltip content="These numbers come from the dataset bundled with the app, not from this project.">
-            <Lozenge appearance="new">Demo data</Lozenge>
-          </Tooltip>
-        )}
-        <Text color="color.text.subtle">
-          {asDate(matrix.window.from)} to {asDate(matrix.window.to)}, {matrix.counts.total}{' '}
-          processes, {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
-        </Text>
-      </Inline>
+      {/* Kennzeichen und Zeile in **einem** Textfluss, nicht in einem Inline mit
+          zwei Kindern. Text nimmt Lozenge laut Dokumentation inline auf, und
+          damit beginnt die Zeile exakt dort, wo die Ueberschrift darueber
+          beginnt. Der Tooltip ist hier weg: er setzt ein eigenes Element um
+          sein Kind, und dessen Polsterung hat die ganze Zeile eingerueckt.
+          Was er sagte, steht seit heute in der Legende unter der Flaeche. */}
+      <Text color="color.text.subtle">
+        {matrix.source === 'demo' && <Lozenge appearance="new">Demo data</Lozenge>}{' '}
+        {asDate(matrix.window.from)} to {asDate(matrix.window.to)}, {matrix.counts.total}{' '}
+        processes, {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
+      </Text>
 
       <Text color="color.text.subtle">
         Concentration is measured from how long each person held the ticket, not from who closed it.
