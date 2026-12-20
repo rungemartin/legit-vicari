@@ -1,0 +1,64 @@
+# Privacy policy
+
+**App:** Vicari
+**Last updated:** 20 December 2026
+
+## Short version
+
+This version of Vicari does not read, transmit or store any personal data. It
+does not read your Jira or Confluence content at all. It ships with a synthetic
+demo dataset and displays that.
+
+## What the app can access
+
+Vicari requests exactly one permission:
+
+- `storage:app` — read and write in the app's own storage, which Atlassian hosts
+  inside your site's region.
+
+It requests no Jira or Confluence read scopes, and it declares no external
+network egress in its manifest. The Forge platform enforces both: an app can
+only call what its manifest declares. You can verify this in `manifest.yml` in
+the public repository.
+
+## What the app stores
+
+Only the bundled demo dataset, written to the app's own Forge storage.
+
+That dataset is synthetic. It was generated from statistical parameters, not
+copied from any real instance. The people in it are placeholders (`ACTOR_1`,
+`ACTOR_2` and so on) and correspond to no real person. The processes, work items
+and timestamps are invented.
+
+## What the app sends anywhere
+
+Nothing. There is no analytics, no telemetry, no error reporting to a third
+party, and no outbound network call of any kind. Everything the app computes, it
+computes inside the Forge runtime on Atlassian infrastructure.
+
+## Personal data
+
+None is processed, so there is nothing to retain, export or delete. Uninstalling
+the app removes its storage.
+
+## About future versions
+
+A later version is intended to read work item history from your own instance, so
+that the scores describe your processes rather than the demo dataset. That
+version is not released, and this policy describes only what is released today.
+
+When it is, the design already fixed for it is:
+
+- People are identified by a pseudonym derived with HMAC-SHA256 from the Atlassian
+  account ID and a salt generated per installation. The salt never leaves the
+  installation, and the mapping is not reversible without it.
+- No display names and no email addresses are stored.
+- The app evaluates processes, not people. There is no per-person score and no
+  per-person ranking, by design.
+
+This policy will be updated before any version that reads instance data is
+distributed.
+
+## Contact
+
+Questions about this app or this policy: https://github.com/rungemartin/legit-vicari/issues
