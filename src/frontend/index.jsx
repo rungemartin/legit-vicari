@@ -74,6 +74,12 @@ const numberCell = xcss({ textAlign: 'right' });
 // zentriert sich in der Breite, die sie bekommt. In einer Tabellenzelle war
 // das der ganze Rest der Spalte, und der Balken stand mitten im Nichts, weit
 // weg von seiner Zahl. Ein Kasten in Balkenbreite laesst nichts zu verteilen.
+// Fliesstext auf eine lesbare Zeilenlaenge begrenzen. Auf einem breiten
+// Monitor lief er ueber 140 Zeichen je Zeile, und das Auge verliert beim
+// Ruecksprung die Zeile. Die Tabelle und die Flaeche behalten ihre volle
+// Breite, nur der Text wird eingefasst.
+const proseWidth = xcss({ maxWidth: '46em' });
+
 const barFrame = xcss({ width: `${BAR_WIDTH}px` });
 
 const matrixFrame = xcss({
@@ -338,10 +344,13 @@ const App = () => {
         processes, {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
       </Text>
 
-      <Text color="color.text.subtle">
-        Concentration is measured from how long each person held the ticket, not from who closed it.
-        Where the two columns disagree, the assignee view is the one that misses the risk.
-      </Text>
+      <Box xcss={proseWidth}>
+        <Text color="color.text.subtle">
+        Concentration is measured from how long each person held the ticket, not from who closed
+        it. The dark mark on each bar is where the assignee view puts it. The further it sits from
+        the end of the bar, the more that view misses.
+        </Text>
+      </Box>
 
       {!matrix.coverageHasDataBasis && (
         <SectionMessage
@@ -377,13 +386,15 @@ const App = () => {
           heisst "liegt im gefaehrlichen Feld", nicht "hoeheres Risiko", und ein
           kleiner, niedrig bewerteter Prozess kann sehr wohl dort liegen. Dazu
           sagt sie, was die senkrechte Achse ueberhaupt misst. */}
-      <Text color="color.text.subtle">
+      <Box xcss={proseWidth}>
+        <Text color="color.text.subtle">
         Each point is one process, carrying its rank. The same mark sits beside its row below.
         Size is criticality. Colour marks the dangerous quadrant, not the rank: a small, low
         ranked process can sit there too. Hollow points stand on thin data. Coverage is five
         checks: documentation exists, was reviewed in the last twelve months, is executable, a
         second person carries a share of the work, and a deputy is named.
-      </Text>
+        </Text>
+      </Box>
 
       <DynamicTable
         head={head}
@@ -396,10 +407,12 @@ const App = () => {
       {/* Warum in der Rangliste keine Namen stehen. Die Uebergabeseite sagt
           es, die Tabelle sagte es nicht, und eine Spalte "Top person" ohne
           Person liest sich sonst wie eine Luecke statt wie eine Entscheidung. */}
-      <Text color="color.text.subtle">
+      <Box xcss={proseWidth}>
+        <Text color="color.text.subtle">
         Vicari measures processes, not people, and stores no names. Shares belong to opaque keys.
         The handover page names the process and leaves a column for a human to name the person.
-      </Text>
+        </Text>
+      </Box>
 
       {/* Der Score ist die Diagnose, die Übergabeseite die Behandlung. Der Knopf
           wirkt auf Platz eins: das ist der Prozess, bei dem es sich am meisten

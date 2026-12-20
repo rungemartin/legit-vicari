@@ -101,6 +101,9 @@ Said plainly, so you do not go looking:
   appears beside each table row, but the points are not clickable, and a
   separate process detail view is not built.
 - The matrix uses fixed colours, so it does not follow Jira's dark theme.
+- The page is built for a desktop browser, roughly 1280 pixels and wider. The
+  matrix is one image, so on a narrow window its labels shrink with it, and
+  below about 768 pixels the table clips values. There are no breakpoints.
 
 ## Reading or building the source
 
