@@ -35,6 +35,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { matrixDataUri, MATRIX_WIDTH, rowMarkerDataUri, MARKER_WIDTH } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
+import { dangerHeadline, scoreFormula } from './scoreText.js';
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
@@ -221,12 +222,29 @@ const App = () => {
           </Stack>
         ),
       },
-      { key: 'score', content: <Text weight="bold">{asIndex(point.score)}</Text> },
+      {
+        // Die Rechnung hinter der Zahl. Der Score ist kein Orakel, er ist ein
+        // Produkt aus drei Werten, die alle in derselben Zeile stehen.
+        key: 'score',
+        content: (
+          <Tooltip content={scoreFormula(point)}>
+            <Text weight="bold">{asIndex(point.score)}</Text>
+          </Tooltip>
+        ),
+      },
       { key: 'concentration', content: <Text>{asShare(point.concentration)}</Text> },
       {
+        // "0 %" hiesse hier "die fuehrende Person haelt null Prozent", und das
+        // ergibt keinen Sinn. Gemeint ist, dass es nie einen Assignee gab, und
+        // das ist kein Nullwert, sondern der Befund selbst: genau an diesem
+        // Prozess verfehlt die Assignee-Sicht das Risiko vollstaendig.
         key: 'assignee',
-        content: (
+        content: point.everAssigned ? (
           <Text color="color.text.subtle">{asShare(point.assigneeTopPersonShare)}</Text>
+        ) : (
+          <Tooltip content="No work item in this process was ever assigned to anyone, so there is no assignee share to compare against. The handling time column comes from the changelog instead.">
+            <Text color="color.text.subtle">Never assigned</Text>
+          </Tooltip>
         ),
       },
       { key: 'coverage', content: <Text>{asShare(point.coverage)}</Text> },
@@ -239,6 +257,13 @@ const App = () => {
     <Stack space="space.200">
       {/* Keine Überschrift mit dem Modultitel: Jira rendert ihn bereits als
           Seitenkopf, eine zweite im Seiteninhalt stünde doppelt da. */}
+      {/* Die Aussage zuerst. Jira setzt oben den Modultitel "Knowledge risk",
+          und darunter stand bisher nur eine Zeile mit Zeitfenster und Anzahl:
+          wer die Seite oeffnete, musste sich die Antwort aus der Tabelle
+          selbst zusammensuchen. Gezaehlt wird mit derselben Funktion, die die
+          Punkte einfaerbt, damit Satz und Bild nicht auseinanderlaufen. */}
+      <Heading size="medium">{dangerHeadline(matrix.points)}</Heading>
+
       <Inline space="space.100" alignBlock="center">
         {matrix.source === 'demo' && (
           <Tooltip content="These numbers come from the dataset bundled with the app, not from this project.">
@@ -284,6 +309,19 @@ const App = () => {
           width={MATRIX_WIDTH}
         />
       </Stack>
+
+      {/* Die Legende. Ohne sie liest sich die Farbe als Rangfolge: Platz 7 ist
+          rot und Platz 6 grau, was wie ein Fehler aussieht und keiner ist. Rot
+          heisst "liegt im gefaehrlichen Feld", nicht "hoeheres Risiko", und ein
+          kleiner, niedrig bewerteter Prozess kann sehr wohl dort liegen. Dazu
+          sagt sie, was die senkrechte Achse ueberhaupt misst. */}
+      <Text color="color.text.subtle">
+        Each point is one process, carrying its rank. The same mark sits beside its row below.
+        Size is criticality. Colour marks the dangerous quadrant, not the rank: a small, low
+        ranked process can sit there too. Hollow points stand on thin data. Coverage is five
+        checks: documentation exists, was reviewed in the last twelve months, is executable, a
+        second person carries a share of the work, and a deputy is named.
+      </Text>
 
       <DynamicTable
         head={head}

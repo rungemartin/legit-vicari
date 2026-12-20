@@ -84,6 +84,14 @@ export function buildMatrix(dataset, computedAt) {
       docLinkBasis: breakdown.signals.docLinkBasis,
       holderTimeCoverage: breakdown.signals.holderTimeCoverage,
       automationShare: breakdown.signals.automationShare,
+      // Hatte ueberhaupt je eine Ausfuehrung einen Assignee?
+      //
+      // Ohne das liest sich die Assignee-Spalte falsch. "0 %" heisst dort
+      // sonst "die fuehrende Person haelt null Prozent", und das ergibt keinen
+      // Sinn. Gemeint ist "es gab nie einen Assignee", und das ist ein
+      // Befund und keine Null: genau dieser Prozess zeigt, warum die
+      // Assignee-Sicht das Risiko verfehlt.
+      everAssigned: input.executions.some((e) => e.finalAssignee !== null),
     };
 
     if (breakdown.score === null) {

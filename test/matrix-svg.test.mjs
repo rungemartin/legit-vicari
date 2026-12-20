@@ -10,8 +10,10 @@ import {
   matrixDataUri,
   layoutPoints,
   rowMarkerSvg,
+  isInDangerZone,
 } from '../src/frontend/matrixSvg.js';
 import { errorDetail, MAX_DETAIL_LENGTH } from '../src/frontend/errorText.js';
+import { dangerHeadline, scoreFormula } from '../src/frontend/scoreText.js';
 import { buildMatrix } from '../src/matrix/buildMatrix.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 
@@ -176,4 +178,37 @@ test('Lange Meldungen werden gekuerzt', () => {
   const long = errorDetail(new Error('x'.repeat(500)));
   assert.equal(long.length, MAX_DETAIL_LENGTH);
   assert.ok(long.endsWith('…'));
+});
+
+// --- Ueberschrift und Score-Formel (US-23) --------------------------------
+
+test('Die Ueberschrift zaehlt dasselbe, was die Flaeche rot faerbt', () => {
+  // Zwei Zaehlungen nebeneinander waeren frueher oder spaeter zwei Zahlen.
+  const expected = matrix.points.filter(isInDangerZone).length;
+  assert.match(dangerHeadline(matrix.points), new RegExp(`^${['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][expected]} of the`));
+});
+
+test('Die Ueberschrift bleibt ein Satz, auch in den Randfaellen', () => {
+  assert.match(dangerHeadline([]), /No process could be scored/);
+  const calm = { concentration: 0.1, coverage: 0.9 };
+  assert.match(dangerHeadline([calm, calm]), /None of the two/);
+  const bad = { concentration: 0.9, coverage: 0.1 };
+  assert.match(dangerHeadline([bad, calm]), /^One of the two scored processes depends on/);
+});
+
+test('Die Score-Formel rechnet auf, was in der Zeile steht', () => {
+  const point = matrix.points.find((p) => p.label === 'Database access and permissions');
+  const text = scoreFormula(point);
+  assert.match(text, /Criticality 0\.90/);
+  assert.match(text, /concentration 90%/);
+  assert.match(text, /unprotected share 80%/);
+  assert.match(text, /= 0\.64$/);
+});
+
+test('Die Formel erklaert den Fall, der wie ein Fehler aussieht', () => {
+  // Platz eins steht bei Konzentration 100 % und Absicherung 0 %, also ist
+  // sein Risiko gleich seiner Kritikalitaet. Beide Spalten zeigen 0.78.
+  const top = matrix.points[0];
+  assert.equal(top.score.toFixed(2), top.criticality.toFixed(2));
+  assert.match(scoreFormula(top), /concentration 100% × unprotected share 100%/);
 });
