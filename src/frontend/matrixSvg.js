@@ -38,12 +38,35 @@ const DANGER_EDGE = '#FFBDAD';
 const POINT = '#DE350B';
 const POINT_CALM = '#5E6C84';
 
-const x = (concentration) => PAD.left + concentration * PLOT_W;
-const y = (coverage) => PAD.top + (1 - coverage) * PLOT_H;
+// Zwei Abbildungen, und der Unterschied ist Absicht.
+//
+// `axis` setzt Gitter, Achsenbeschriftung und das gefaehrliche Feld auf ihre
+// wahren Werte: die Haelfte muss bei 50 Prozent liegen.
+//
+// `plot` setzt die Punkte in einen leicht eingerueckten Bereich. Ohne das
+// klebt ein Prozess bei 0 oder 100 Prozent am Rahmen und wird angeschnitten,
+// und genau dort liegen im Demo-Datensatz die beiden hoechsten Risiken. Die
+// Einrueckung verschiebt die Lage um wenige Pixel, nicht die Aussage, und die
+// Zahlen stehen daneben in der Tabelle.
+const INSET = 0.035;
+const axisX = (t) => PAD.left + t * PLOT_W;
+const axisY = (t) => PAD.top + (1 - t) * PLOT_H;
+const x = (concentration) => axisX(INSET + concentration * (1 - 2 * INSET));
+const y = (coverage) => axisY(INSET + coverage * (1 - 2 * INSET));
 
-// Punktgroesse nach Kritikalitaet. Untergrenze 5, damit ein unkritischer
-// Prozess sichtbar bleibt und nicht aus der Flaeche verschwindet.
-const radius = (criticality) => 7 + criticality * 12;
+// Punktgroesse nach Kritikalitaet. Die Untergrenze ist nicht Geschmack: in den
+// Punkt gehoert seine Rangnummer, und auf einem Kreis von 14 Pixeln war die
+// weisse Ziffer kaum lesbar. 20 Pixel Durchmesser tragen eine Ziffer.
+const radius = (criticality) => 10 + criticality * 11;
+
+/**
+ * Liegt der Punkt im gefaehrlichen Feld: viel Konzentration, wenig Absicherung.
+ *
+ * Eine Quelle fuer drei Stellen: die Farbe in der Flaeche, die Farbe der Marke
+ * in der Tabelle und die Zahl in der Ueberschrift der Seite. Drei Prueffungen
+ * nebeneinander waeren frueher oder spaeter drei verschiedene Antworten.
+ */
+export const isInDangerZone = (point) => point.concentration >= 0.5 && point.coverage < 0.5;
 
 // Groesster moeglicher Punkt, also Kritikalitaet 1. Die Marke in der Tabelle
 // rechnet damit auf ihre eigene Groesse um, damit die Groessenverhaeltnisse
@@ -56,7 +79,7 @@ const MAX_RADIUS = radius(1);
  * frueher oder spaeter zwei verschiedene Punkte, und dann zeigt die Tabelle
  * eine andere Farbe als das Bild.
  */
-const pointColor = (p) => (p.concentration >= 0.5 && p.coverage < 0.5 ? POINT : POINT_CALM);
+const pointColor = (p) => (isInDangerZone(p) ? POINT : POINT_CALM);
 
 // Punkte am Rand des Feldes werden nach innen geholt, damit sie nicht halb
 // auf der Achse liegen. Das verschiebt die Lage um wenige Pixel und ist eine
@@ -94,7 +117,7 @@ export function layoutPoints(points) {
     };
   });
 
-  const GAP = 3;
+  const GAP = 7;
   for (let pass = 0; pass < 80; pass += 1) {
     let moved = false;
     for (let i = 0; i < placed.length; i += 1) {
@@ -139,8 +162,8 @@ export function renderMatrixSvg(matrix) {
 
   const gridLines = [0, 0.25, 0.5, 0.75, 1]
     .map((t) => {
-      const gx = x(t);
-      const gy = y(t);
+      const gx = axisX(t);
+      const gy = axisY(t);
       return (
         `<line x1="${gx}" y1="${PAD.top}" x2="${gx}" y2="${PAD.top + PLOT_H}" stroke="${GRID}" stroke-width="1"/>` +
         `<line x1="${PAD.left}" y1="${gy}" x2="${PAD.left + PLOT_W}" y2="${gy}" stroke="${GRID}" stroke-width="1"/>`
@@ -152,9 +175,9 @@ export function renderMatrixSvg(matrix) {
   // Die Beschriftung sitzt oben im Feld, nicht unten: unten rechts liegen die
   // Punkte, auf die es ankommt, und eine Beschriftung dort verdeckt genau sie.
   const danger =
-    `<rect x="${x(0.5)}" y="${y(0.5)}" width="${PLOT_W / 2}" height="${PLOT_H / 2}" ` +
+    `<rect x="${axisX(0.5)}" y="${axisY(0.5)}" width="${PLOT_W / 2}" height="${PLOT_H / 2}" ` +
     `fill="${DANGER_FILL}" stroke="${DANGER_EDGE}" stroke-width="1"/>` +
-    `<text x="${x(0.98)}" y="${y(0.46)}" text-anchor="end" font-size="12" font-weight="600" fill="#AE2E24" ` +
+    `<text x="${axisX(0.98)}" y="${axisY(0.46)}" text-anchor="end" font-size="12" font-weight="600" fill="#AE2E24" ` +
     `font-family="-apple-system, system-ui, sans-serif">One person, no safety net</text>`;
 
   const axisLabels =
@@ -162,13 +185,13 @@ export function renderMatrixSvg(matrix) {
     `font-family="-apple-system, system-ui, sans-serif">Concentration: share held by the top person</text>` +
     `<text x="20" y="${PAD.top + PLOT_H / 2}" text-anchor="middle" font-size="13" fill="${INK}" ` +
     `transform="rotate(-90 20 ${PAD.top + PLOT_H / 2})" ` +
-    `font-family="-apple-system, system-ui, sans-serif">Coverage</text>` +
+    `font-family="-apple-system, system-ui, sans-serif">Coverage: the five safety checks</text>` +
     [0, 0.5, 1]
       .map(
         (t) =>
-          `<text x="${x(t)}" y="${PAD.top + PLOT_H + 20}" text-anchor="middle" font-size="11" fill="${MUTED}" ` +
+          `<text x="${axisX(t)}" y="${PAD.top + PLOT_H + 20}" text-anchor="middle" font-size="11" fill="${MUTED}" ` +
           `font-family="-apple-system, system-ui, sans-serif">${Math.round(t * 100)}%</text>` +
-          `<text x="${PAD.left - 12}" y="${y(t) + 3}" text-anchor="end" font-size="11" fill="${MUTED}" ` +
+          `<text x="${PAD.left - 12}" y="${axisY(t) + 3}" text-anchor="end" font-size="11" fill="${MUTED}" ` +
           `font-family="-apple-system, system-ui, sans-serif">${Math.round(t * 100)}%</text>`,
       )
       .join('');
