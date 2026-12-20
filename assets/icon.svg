@@ -1,19 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   App-Logo fuer Marketplace und Developer Console (US-47).
-  Quelle fuer icon-144.png, erzeugt mit: rsvg-convert -w 144 -h 144 assets/icon.svg -o assets/icon-144.png
 
-  Dieselbe Form wie static/icons/nav.svg, hier farbig auf einem Chiclet.
-  Amber #FFAB00 traegt, die drei kleinen Punkte sind untergeordnet. Deren Farbe
-  ist #8993A4 und nicht das dunklere Slate aus dem Entwurf: auf dem Navy kaeme
-  das nur auf 3.1:1 und waere bei kleiner Darstellung matschig.
+  Variante 1, Konzentrationsring: ein dicker Ring, bei dem ein Bogen den
+  Grossteil des Kreises deckt und ein schmaler Stummel den Rest. Das ist die
+  Messung selbst als Zeichen: ein Prozess, eine Person, und der kleine Rest
+  verteilt sich auf alle anderen.
+
+  Der Amberbogen deckt rund 83 Prozent, der graue rund 14, dazwischen eine
+  Luecke. Die Zahlen sind kein Zufall: sie liegen im Bereich, in dem die
+  kritischen Prozesse im Demo-Datensatz tatsaechlich liegen.
+
+  Erzeugt mit:
+    rsvg-convert -w 144 -h 144 assets/icon.svg -o assets/icon-144.png
+    rsvg-convert -w 512 -h 512 assets/icon.svg -o assets/icon-512.png
 
   Kein Atlassian-Zeichen, kein Wortzeichen, keine Atlassian-Illustration.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Vicari">
   <rect width="144" height="144" rx="32" fill="#0B1B3F"/>
-  <circle cx="54" cy="72" r="33" fill="#FFAB00"/>
-  <circle cx="102" cy="44" r="11" fill="#8993A4"/>
-  <circle cx="112" cy="74" r="11" fill="#8993A4"/>
-  <circle cx="99" cy="103" r="11" fill="#8993A4"/>
+  <circle cx="72" cy="72" r="48" fill="none" stroke="#FFAB00" stroke-width="20"
+          stroke-dasharray="250 51.6" transform="rotate(-90 72 72)"/>
+  <circle cx="72" cy="72" r="48" fill="none" stroke="#8993A4" stroke-width="20"
+          stroke-dasharray="42 259.6" stroke-dashoffset="-259" transform="rotate(-90 72 72)"/>
 </svg>
