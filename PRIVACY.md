@@ -36,6 +36,23 @@ Nothing. There is no analytics, no telemetry, no error reporting to a third
 party, and no outbound network call of any kind. Everything the app computes, it
 computes inside the Forge runtime on Atlassian infrastructure.
 
+## App logs
+
+The Atlassian installation screen tells you that the app vendor uses app logs to
+troubleshoot, and points you here for detail. Here it is.
+
+**This app writes no log output of its own.** There is not a single logging call
+in its source code, which you can check in the public repository.
+
+The Forge platform itself records that an app function ran, and records errors
+when one fails. Those records stay inside Atlassian's platform; nothing is sent
+anywhere else. As the developer, I can view them through the Forge CLI while
+troubleshooting.
+
+As a site admin you control this. From admin.atlassian.com you can disable the
+vendor's access to these logs, or view and download them yourself. Disabling
+access does not affect how the app works.
+
 ## Personal data
 
 None is processed, so there is nothing to retain, export or delete. Uninstalling
