@@ -74,11 +74,22 @@ const numberCell = xcss({ textAlign: 'right' });
 // zentriert sich in der Breite, die sie bekommt. In einer Tabellenzelle war
 // das der ganze Rest der Spalte, und der Balken stand mitten im Nichts, weit
 // weg von seiner Zahl. Ein Kasten in Balkenbreite laesst nichts zu verteilen.
-// Fliesstext auf eine lesbare Zeilenlaenge begrenzen. Auf einem breiten
-// Monitor lief er ueber 140 Zeichen je Zeile, und das Auge verliert beim
-// Ruecksprung die Zeile. Die Tabelle und die Flaeche behalten ihre volle
-// Breite, nur der Text wird eingefasst.
-const proseWidth = xcss({ maxWidth: '46em' });
+// Fliesstext auf Breite der Flaeche. Auf einem breiten Monitor lief er ueber
+// 140 Zeichen je Zeile, und das Auge verliert beim Ruecksprung die Zeile.
+//
+// Gewaehlt ist die Breite der Matrix und nicht die typografisch bequemste: so
+// haben Text und Bild dieselbe rechte Kante, und die Seite liest sich als eine
+// Spalte statt als drei verschieden breite Bloecke. Der Preis sind etwa 100
+// Zeichen je Zeile statt der empfohlenen 70. Bei Absaetzen von zwei bis drei
+// Zeilen ist das vertretbar; bei laengeren waere es das nicht.
+const proseWidth = xcss({ maxWidth: `${MATRIX_WIDTH}px` });
+
+// Obergrenze fuer die ganze Seite.
+//
+// Die Tabelle nimmt sonst jede Breite, die der Monitor hergibt. Auf einem
+// grossen Schirm standen Prozessname und Ausfuehrungen so weit auseinander,
+// dass das Auge die Zeile verliert, und die Flaeche schwamm in weissem Raum.
+const pageWidth = xcss({ maxWidth: '1200px' });
 
 const barFrame = xcss({ width: `${BAR_WIDTH}px` });
 
@@ -106,8 +117,8 @@ const asIndex = (value) => value.toFixed(2);
 // wiederholt statt importiert: ein Import würde die ganze Scoring-Schicht in das
 // Frontend-Bundle ziehen, obwohl das Frontend nur zwei Beschriftungen braucht.
 const GAP_REASONS = {
-  noExecutionsInWindow: 'No executions in this window, so there is nothing to measure yet.',
-  noActorData: 'Executions were found, but none of them says who did the work.',
+  noExecutionsInWindow: 'no executions in this window, so there is nothing to measure yet.',
+  noActorData: 'executions were found, but none of them says who did the work.',
 };
 
 // Ein Block der Übergabeseite als UI-Kit-Komponenten. Dieselbe Struktur, die
@@ -322,6 +333,7 @@ const App = () => {
   }));
 
   return (
+    <Box xcss={pageWidth}>
     <Stack space="space.200">
       {/* Keine Überschrift mit dem Modultitel: Jira rendert ihn bereits als
           Seitenkopf, eine zweite im Seiteninhalt stünde doppelt da. */}
@@ -482,17 +494,24 @@ const App = () => {
             &quot;no risk&quot;, and that is not what is known about them.
           </Text>
           {matrix.dataGaps.map((gap) => (
-            <Inline key={gap.processId} space="space.100" alignBlock="center">
-              <Lozenge appearance="default">No data</Lozenge>
-              <Text weight="bold">{gap.label}</Text>
-              <Text color="color.text.subtle">{GAP_REASONS[gap.reason]}</Text>
-            </Inline>
+            // Ein Textfluss statt drei Elemente in einem Inline. Nebeneinander
+            // gesetzt finden Lozenge und zwei Texte keine gemeinsame
+            // Grundlinie, und der Satz sass sichtbar tiefer als der Name.
+            // Text nimmt Lozenge laut Dokumentation inline auf. Der
+            // Prozessname verliert dabei seine Fettung; der Doppelpunkt
+            // trennt ihn deutlich genug, und das Kennzeichen zieht ohnehin
+            // das Auge.
+            <Text key={gap.processId}>
+              <Lozenge appearance="default">No data</Lozenge> {gap.label}:{' '}
+              {GAP_REASONS[gap.reason]}
+            </Text>
           ))}
         </Stack>
       )}
 
       <Box xcss={footerSpace} />
     </Stack>
+    </Box>
   );
 };
 
