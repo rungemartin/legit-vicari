@@ -28,9 +28,10 @@ bundle at page load and never written to storage, which is why the app needs no
 storage permission.
 
 That dataset is synthetic. It was generated from statistical parameters, not
-copied from any real instance. The people in it are placeholders (`ACTOR_1`,
-`ACTOR_2` and so on) and correspond to no real person. The processes, work items
-and timestamps are invented.
+copied from any real instance. The people in it are opaque 64 character keys
+derived from placeholder labels, and they correspond to no real person. The
+processes, work items and timestamps are invented. A test checks that none of
+those keys ever reaches the page.
 
 ## What the app sends anywhere
 
