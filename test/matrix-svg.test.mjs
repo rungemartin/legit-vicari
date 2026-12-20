@@ -257,3 +257,17 @@ test('Die Fuellung bleibt sichtbar, auch bei sehr kleinem Anteil', () => {
   const rects = [...concentrationBarSvg(tiny).matchAll(/<rect[^>]*width="([0-9.]+)"/g)].map((m) => Number(m[1]));
   assert.ok(rects[1] >= 2, 'ein winziger Anteil darf nicht unsichtbar werden');
 });
+
+test('Die Ueberschrift nennt die duenne Datengrundlage mit', () => {
+  // Die Seite kennzeichnet duenne Daten an jeder Zeile und an jedem Punkt.
+  // Eine Ueberschrift, die mehr Sicherheit ausstrahlt als die Tabelle
+  // darunter, untergraebt das Argument des Produkts.
+  const inDanger = matrix.points.filter(isInDangerZone);
+  const thin = inDanger.filter((p) => p.degraded).length;
+  assert.ok(thin > 0, 'Testfall braucht einen Prozess auf duenner Grundlage im Feld');
+  assert.match(dangerHeadline(matrix.points), /rest on thin data\.$/);
+
+  // Ohne duenne Daten faellt der Zusatz weg, statt "null" zu schreiben.
+  const solid = inDanger.map((p) => ({ ...p, degraded: false }));
+  assert.ok(!/thin data/.test(dangerHeadline(solid)));
+});

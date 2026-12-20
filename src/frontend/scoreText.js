@@ -34,9 +34,22 @@ export function dangerHeadline(points) {
   if (inDanger === 0) {
     return `None of the ${lower(total)} scored processes depends on one person without a safety net.`;
   }
+
+  // Wie viele davon stehen auf duenner Datengrundlage?
+  //
+  // Die Seite kennzeichnet das an jeder Zeile und an jedem Punkt, und die
+  // Ueberschrift behauptete die Zahl bisher ohne diesen Vorbehalt. Eine
+  // Ueberschrift, die mehr Sicherheit ausstrahlt als die Tabelle darunter,
+  // untergraebt genau das Argument, mit dem dieses Produkt antritt.
+  const thin = points.filter((p) => isInDangerZone(p) && p.degraded).length;
+  const caveat =
+    thin === 0
+      ? ''
+      : ` ${word(thin)} of the ${lower(inDanger)} ${thin === 1 ? 'rests' : 'rest'} on thin data.`;
+
   return (
     `${word(inDanger)} of the ${lower(total)} scored processes ` +
-    `${inDanger === 1 ? 'depends' : 'depend'} on one person with no safety net.`
+    `${inDanger === 1 ? 'depends' : 'depend'} on one person with no safety net.${caveat}`
   );
 }
 
