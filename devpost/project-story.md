@@ -81,8 +81,10 @@ process, the human names the person.
 
 ## How we built it
 
-A Forge app with a `jira:projectPage` module, built on UI Kit, asking for one
-scope: `storage:app`. It reads nothing from the instance.
+A Forge app with a `jira:projectPage` module, built on UI Kit, asking for no
+permissions at all. Its manifest declares no scopes and no network egress, so
+the Forge platform will not let it read, write or send anything. The demo
+dataset is part of the bundle.
 
 The architecture is split along one line: everything that computes is pure.
 `src/scoring/` has no network access, no Jira calls and no `@forge/*` imports.

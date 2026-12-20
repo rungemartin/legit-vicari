@@ -22,11 +22,10 @@ Diese Liste ist wichtiger als das Ergebnis. Eine Verletzung kann die Einreichung
 kosten.
 
 1. **Ändere `manifest.yml` nicht.** Kein neuer Scope, keine Egress-URL, kein
-   neues Modul. Die App fragt heute genau eine Berechtigung ab, `storage:app`,
-   und das steht so auf der Einwilligungsseite, die die Juroren sehen, und in
-   `JUDGES.md`, `PRIVACY.md` und der Devpost-Story. Jede Änderung daran macht
-   einen erneuten `forge install --upgrade` nötig und erzeugt einen neuen
-   Installationslink.
+   neues Modul. Die App fragt heute **gar keine Berechtigung** ab, und das steht
+   so auf der Einwilligungsseite, die die Juroren sehen, und in `JUDGES.md`,
+   `PRIVACY.md` und der Devpost-Story. Jede Änderung daran macht einen erneuten
+   `forge install --upgrade` nötig und erzeugt einen neuen Installationslink.
 2. **Deploye nicht und installiere nicht.** `forge deploy`, `forge install`,
    `forge tunnel` sind tabu. Du hast dafür ohnehin keine Anmeldung.
 3. **Fass keine Datei an, die es schon gibt**, mit zwei Ausnahmen, die unten

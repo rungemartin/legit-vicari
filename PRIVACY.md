@@ -11,19 +11,21 @@ demo dataset and displays that.
 
 ## What the app can access
 
-Vicari requests exactly one permission:
+**Nothing. Vicari requests no permissions at all.**
 
-- `storage:app` — read and write in the app's own storage, which Atlassian hosts
-  inside your site's region.
-
-It requests no Jira or Confluence read scopes, and it declares no external
-network egress in its manifest. The Forge platform enforces both: an app can
-only call what its manifest declares. You can verify this in `manifest.yml` in
-the public repository.
+Its manifest declares no scopes and no external network egress. The Forge
+platform enforces both: an app can only call what its manifest declares, so an
+app that declares nothing can read nothing, write nothing and send nothing. You
+can verify this in `manifest.yml` in the public repository, and on the consent
+screen when you install it.
 
 ## What the app stores
 
-Only the bundled demo dataset, written to the app's own Forge storage.
+Nothing, anywhere.
+
+The demo dataset it displays is part of the app bundle. It is read from the
+bundle at page load and never written to storage, which is why the app needs no
+storage permission.
 
 That dataset is synthetic. It was generated from statistical parameters, not
 copied from any real instance. The people in it are placeholders (`ACTOR_1`,

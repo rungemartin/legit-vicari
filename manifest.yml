@@ -15,9 +15,6 @@ resources:
     path: src/frontend/index.jsx
   - key: icons
     path: static/icons
-permissions:
-  scopes:
-    - storage:app
 app:
   runtime:
     name: nodejs24.x
