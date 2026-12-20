@@ -23,9 +23,14 @@ import {
 export function scoreProcess(input, window, cohort, computedAt) {
   const concentration = computeConcentration(input.executions, window);
   const coverage = computeCoverage(input, window, concentration.actorShares);
-  const criticality = computeCriticality(input, window, cohort);
+  // Einmal zaehlen, zweimal verwenden (US-49). Die Kohorte hat die Zahl beim
+  // Bilden ihres Maximums schon bestimmt; fehlt sie, zaehlt diese Funktion
+  // selbst, damit scoreProcess einzeln aufrufbar bleibt.
+  const executionCount =
+    cohort?.executionCountByProcessId?.[input.id] ??
+    countExecutionsInWindow(input.executions, window);
 
-  const executionCount = countExecutionsInWindow(input.executions, window);
+  const criticality = computeCriticality(input, window, cohort, executionCount);
   const noConcentrationData = concentration.concentrationBasis === 'none';
 
   // Ohne Bearbeiterdaten ist der Prozess nicht risikofrei, sondern unbewertbar.

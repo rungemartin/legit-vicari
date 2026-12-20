@@ -55,8 +55,11 @@ function computeVolumeFactor(count, maxExecutionCount) {
 //
 // Ein Prozess ohne Ausführungen im Fenster hat volumeFactor 0, aber nicht
 // zwingend Kritikalität 0: Compliance und Auswirkung zählen weiter.
-export function computeCriticality(input, window, cohort) {
-  const count = countExecutionsInWindow(input.executions, window);
+// executionCount ist die bereits ermittelte Zahl der Ausfuehrungen im Fenster
+// (US-49). Fehlt sie, zaehlt die Funktion selbst: ein Aufrufer soll die
+// Vorfilterung nicht kennen muessen.
+export function computeCriticality(input, window, cohort, executionCount) {
+  const count = executionCount ?? countExecutionsInWindow(input.executions, window);
   const volumeFactor = computeVolumeFactor(count, cohort.maxExecutionCount);
   const complianceFactor = input.slaOrCompliance ? 1 : 0;
   const impactFactor = IMPACT_FACTORS[input.impactOnFailure];

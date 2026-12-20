@@ -14,6 +14,7 @@ import {
   GAP_NO_ACTOR_DATA,
 } from '../src/matrix/buildMatrix.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
+import { scoreProcess } from '../src/scoring/score.js';
 
 const COMPUTED_AT = '2026-12-01T00:00:00.000Z';
 const dataset = loadDemoDataset();
@@ -113,7 +114,10 @@ test('Die Kohorte nimmt das grösste Volumen im Lauf', () => {
 });
 
 test('Eine leere Kohorte ergibt 0 und wirft nicht', () => {
-  assert.deepEqual(buildCohort([], dataset.window), { maxExecutionCount: 0 });
+  assert.deepEqual(buildCohort([], dataset.window), {
+    maxExecutionCount: 0,
+    executionCountByProcessId: {},
+  });
 });
 
 test('Die Absicherungsachse hat im Demo-Datensatz eine Datengrundlage', () => {
@@ -203,4 +207,68 @@ test('Die unsichere Doku-Zuordnung kommt im Datensatz vor', () => {
     matrix.points.some((p) => p.docLinkBasis === 'requestTypeLink'),
     'kein Prozess mit gesetztem Doku-Link',
   );
+});
+
+// --- Einmal zählen je Prozess und Lauf (US-49) -----------------------------
+
+// Zählt, wie oft die Ausführungsliste eines Prozesses durchlaufen wird.
+// countExecutionsInWindow filtert sie, also schlägt jeder Aufruf hier an.
+// Ein Zähler am Modulrand wäre genauer, lässt sich bei ES-Modulen aber nicht
+// einhängen, ohne die Quelle für den Test umzubauen.
+const countingProcess = (process, tally) => ({
+  ...process,
+  executions: new Proxy(process.executions, {
+    get(target, prop, receiver) {
+      if (prop === 'filter') tally.count += 1;
+      return Reflect.get(target, prop, receiver);
+    },
+  }),
+});
+
+test('Ein Matrixlauf filtert die Ausführungsliste je Prozess zweimal, nicht öfter', () => {
+  // Vor US-49 waren es vier Durchläufe je Prozess. Übrig sind zwei, und sie
+  // haben verschiedene Zwecke:
+  //
+  //   1. countExecutionsInWindow in criticality.js, einmal in buildCohort,
+  //      danach durchgereicht statt neu gezählt
+  //   2. der eigene Fensterfilter in concentration.js, der die gefilterte
+  //      Liste braucht und nicht nur ihre Länge
+  //
+  // Die zwei zusammenzulegen wäre eine eigene Entscheidung: die Konzentration
+  // müsste dann eine Liste von aussen entgegennehmen, und damit könnte ein
+  // Aufrufer ihr eine andere Menge unterschieben als die, über die gezählt
+  // wurde. Steigt diese Zahl wieder, hat jemand einen dritten Durchlauf
+  // eingeführt und sollte das hier begründen.
+  const tally = { count: 0 };
+  const watched = dataset.processes[0];
+  const processes = dataset.processes.map((p) =>
+    p.id === watched.id ? countingProcess(p, tally) : p,
+  );
+
+  buildMatrix({ processes, window: dataset.window }, '2026-12-01T00:00:00.000Z');
+
+  assert.equal(
+    tally.count,
+    2,
+    `Die Liste von ${watched.label} wurde ${tally.count} mal gefiltert statt zweimal`,
+  );
+});
+
+test('Ohne vorberechnete Zahlen zählt scoreProcess selbst', () => {
+  // scoreProcess muss einzeln aufrufbar bleiben, ohne dass der Aufrufer die
+  // Vorfilterung kennt. Beide Wege müssen dasselbe liefern, sonst hinge das
+  // Ergebnis daran, wie der Aufrufer die Kohorte gebaut hat.
+  const process = dataset.processes[0];
+  const full = buildCohort(dataset.processes, dataset.window);
+  const stripped = { maxExecutionCount: full.maxExecutionCount };
+
+  const withCounts = scoreProcess(process, dataset.window, full, '2026-12-01T00:00:00.000Z');
+  const withoutCounts = scoreProcess(
+    process,
+    dataset.window,
+    stripped,
+    '2026-12-01T00:00:00.000Z',
+  );
+
+  assert.deepEqual(withoutCounts, withCounts);
 });
