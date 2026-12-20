@@ -45,20 +45,96 @@ const y = (coverage) => PAD.top + (1 - coverage) * PLOT_H;
 // Prozess sichtbar bleibt und nicht aus der Flaeche verschwindet.
 const radius = (criticality) => 7 + criticality * 12;
 
-const escapeText = (value) =>
-  String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+// Groesster moeglicher Punkt, also Kritikalitaet 1. Die Marke in der Tabelle
+// rechnet damit auf ihre eigene Groesse um, damit die Groessenverhaeltnisse
+// zwischen Flaeche und Tabelle dieselben bleiben.
+const MAX_RADIUS = radius(1);
+
+/**
+ * Farbe und Fuellung eines Punktes. Eine Stelle, zwei Darstellungen: die
+ * Flaeche und die Marke in der Tabelle. Zwei Erzeuger nebeneinander waeren
+ * frueher oder spaeter zwei verschiedene Punkte, und dann zeigt die Tabelle
+ * eine andere Farbe als das Bild.
+ */
+const pointColor = (p) => (p.concentration >= 0.5 && p.coverage < 0.5 ? POINT : POINT_CALM);
+
+// Punkte am Rand des Feldes werden nach innen geholt, damit sie nicht halb
+// auf der Achse liegen. Das verschiebt die Lage um wenige Pixel und ist eine
+// Darstellungsfrage, keine Verfaelschung: die Zahlen stehen in der Tabelle.
+const clampX = (cx, r) => Math.min(Math.max(cx, PAD.left + r + 2), PAD.left + PLOT_W - r - 2);
+const clampY = (cy, r) => Math.min(Math.max(cy, PAD.top + r + 2), PAD.top + PLOT_H - r - 2);
+
+/**
+ * Lage, Groesse und Rangnummer jedes Punktes.
+ *
+ * **Warum ueberlappende Punkte auseinandergerueckt werden.** Zwei Prozesse
+ * koennen in beiden Achsen fast gleich liegen. Im Demo-Datensatz trifft das auf
+ * "Employee offboarding" und "Legacy system access" zu: zehn Pixel Abstand, der
+ * kleinere Punkt verschwindet im groesseren. Das Bild zeigte damit acht Punkte
+ * fuer neun Prozesse, und der verdeckte war ausgerechnet ein seltener Prozess
+ * ohne Dokumentation. Ein Befund, den niemand sieht, ist kein Befund.
+ *
+ * Die Verschiebung ist klein und geht nur so weit, bis sich die Raender nicht
+ * mehr beruehren. Sie aendert nichts an den Zahlen: die stehen in der Tabelle,
+ * und die Nummer im Punkt sagt, welche Zeile gemeint ist. Dieselbe Abwaegung
+ * wie beim Hereinholen vom Rand eine Zeile weiter oben.
+ *
+ * Deterministisch, ohne Zufall: gleiche Eingabe, gleiches Bild. Sonst waere
+ * jeder Testlauf und jeder Screenshot ein anderer.
+ */
+export function layoutPoints(points) {
+  const placed = points.map((p, index) => {
+    const r = radius(p.criticality);
+    return {
+      p,
+      rank: index + 1,
+      r,
+      cx: clampX(x(p.concentration), r),
+      cy: clampY(y(p.coverage), r),
+    };
+  });
+
+  const GAP = 3;
+  for (let pass = 0; pass < 80; pass += 1) {
+    let moved = false;
+    for (let i = 0; i < placed.length; i += 1) {
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const a = placed[i];
+        const b = placed[j];
+        const need = a.r + b.r + GAP;
+        let dx = b.cx - a.cx;
+        let dy = b.cy - a.cy;
+        let d = Math.hypot(dx, dy);
+        // Exakt deckungsgleich: in eine feste Richtung aufbrechen, damit das
+        // Ergebnis reproduzierbar bleibt.
+        if (d === 0) {
+          dx = 1;
+          dy = 0;
+          d = 1;
+        }
+        if (d >= need) continue;
+        const push = (need - d) / 2;
+        const ux = dx / d;
+        const uy = dy / d;
+        a.cx = clampX(a.cx - ux * push, a.r);
+        a.cy = clampY(a.cy - uy * push, a.r);
+        b.cx = clampX(b.cx + ux * push, b.r);
+        b.cy = clampY(b.cy + uy * push, b.r);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+
+  return placed;
+}
 
 /**
  * Baut das SVG als Zeichenkette.
  *
  * @param {object} matrix Ergebnis von buildMatrix
- * @param {number} labelCount Wie viele der obersten Punkte beschriftet werden.
- *   Neun Beschriftungen auf 680 Pixel ueberlappen sich, drei nicht.
  */
-export function renderMatrixSvg(matrix, labelCount = 3) {
+export function renderMatrixSvg(matrix) {
   const points = matrix.points ?? [];
 
   const gridLines = [0, 0.25, 0.5, 0.75, 1]
@@ -100,49 +176,37 @@ export function renderMatrixSvg(matrix, labelCount = 3) {
   // Punkte am Rand des Feldes werden nach innen geholt, damit sie nicht halb
   // auf der Achse liegen. Das verschiebt die Lage um wenige Pixel und ist eine
   // Darstellungsfrage, keine Verfaelschung: die Zahlen stehen in der Tabelle.
-  const clampX = (cx, r) => Math.min(Math.max(cx, PAD.left + r + 2), PAD.left + PLOT_W - r - 2);
-  const clampY = (cy, r) => Math.min(Math.max(cy, PAD.top + r + 2), PAD.top + PLOT_H - r - 2);
+  const placed = layoutPoints(points);
 
-  const dots = points
-    .map((p) => {
-      const inDanger = p.concentration >= 0.5 && p.coverage < 0.5;
-      const fill = inDanger ? POINT : POINT_CALM;
+  // Kein Prozessname im Bild. Bis zur Nummerierung trug der oberste Punkt
+  // seinen Namen, weil sonst gar nichts beschriftet war. Jetzt steht die
+  // Rangnummer in jedem Punkt und dieselbe Marke neben jeder Tabellenzeile,
+  // und der Name im Bild saesse nur zwischen zwei Punkten und sagte nicht
+  // sicher, zu welchem er gehoert. Die Flaeche zeigt die Lage, die Tabelle
+  // die Namen.
+  const dots = placed
+    .map(({ p, cx, cy, r, rank }) => {
+      const fill = pointColor(p);
       // Ein Punkt auf duenner Datengrundlage wird hohl gezeichnet: die Lage
       // stimmt, die Sicherheit nicht. Gefuellt hiesse gemessen.
       const body = p.degraded
         ? `fill="#FFFFFF" stroke="${fill}" stroke-width="2" stroke-dasharray="3 2"`
         : `fill="${fill}" fill-opacity="0.85" stroke="#FFFFFF" stroke-width="1.5"`;
-      const r = radius(p.criticality);
-      return `<circle cx="${clampX(x(p.concentration), r).toFixed(1)}" cy="${clampY(y(p.coverage), r).toFixed(1)}" r="${r.toFixed(1)}" ${body}/>`;
-    })
-    .join('');
-
-  // Beschriftet wird nur der Prozess auf Platz eins. Mehrere Namen in der
-  // Flaeche kollidieren, sobald zwei Punkte nah beieinander liegen, und die
-  // Namen aller Prozesse stehen ohnehin in der Tabelle direkt darunter. Die
-  // Flaeche beantwortet "ist das gefaehrliche Feld besetzt", nicht "womit".
-  const labels = points
-    .slice(0, Math.min(labelCount, 1))
-    .map((p) => {
-      const r = radius(p.criticality);
-      const cx = clampX(x(p.concentration), r);
-      const cy = clampY(y(p.coverage), r);
-
-      // Die Beschriftung steht ueber dem Punkt, nicht daneben. Daneben zeigt
-      // sie bei dicht beieinanderliegenden Punkten scheinbar auf den Nachbarn:
-      // genau das ist unten rechts passiert, wo zwei Prozesse nebeneinander
-      // auf der Nulllinie sitzen.
-      const nearRight = cx > PAD.left + PLOT_W * 0.78;
-      const nearLeft = cx < PAD.left + PLOT_W * 0.22;
-      const anchor = nearRight ? 'end' : nearLeft ? 'start' : 'middle';
-      const tx = nearRight ? cx + r : nearLeft ? cx - r : cx;
+      // Die Nummer steht im Punkt, nicht daneben. Daneben braucht sie Platz,
+      // den es unten rechts nicht gibt, und zeigt bei engen Punkten auf den
+      // Nachbarn. Auf dem hohlen Punkt waere Weiss unsichtbar, dort traegt die
+      // Nummer die Farbe des Randes.
+      const fontSize = Math.max(10, Math.min(13, r * 0.95));
+      const numberFill = p.degraded ? fill : '#FFFFFF';
       return (
-        `<text x="${tx.toFixed(1)}" y="${(cy - r - 9).toFixed(1)}" text-anchor="${anchor}" ` +
-        `font-size="12" font-weight="700" fill="${INK}" ` +
-        `font-family="-apple-system, system-ui, sans-serif">${escapeText(p.label)}</text>`
+        `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" ${body}/>` +
+        `<text x="${cx.toFixed(1)}" y="${(cy + fontSize * 0.36).toFixed(1)}" text-anchor="middle" ` +
+        `font-size="${fontSize.toFixed(1)}" font-weight="700" fill="${numberFill}" ` +
+        `font-family="-apple-system, system-ui, sans-serif">${rank}</text>`
       );
     })
     .join('');
+
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" ` +
@@ -153,7 +217,6 @@ export function renderMatrixSvg(matrix, labelCount = 3) {
     `<rect x="${PAD.left}" y="${PAD.top}" width="${PLOT_W}" height="${PLOT_H}" fill="none" stroke="#C1C7D0" stroke-width="1"/>` +
     axisLabels +
     dots +
-    labels +
     `</svg>`
   );
 }
@@ -164,6 +227,54 @@ export function renderMatrixSvg(matrix, labelCount = 3) {
  * encodeURIComponent statt base64: kein btoa noetig, und das Ergebnis bleibt
  * im Fehlerfall lesbar, was beim Debuggen der CSP hilft.
  */
-export function matrixDataUri(matrix, labelCount = 3) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderMatrixSvg(matrix, labelCount))}`;
+export function matrixDataUri(matrix) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderMatrixSvg(matrix))}`;
+}
+
+// Breite und Hoehe der Marke in der Tabelle, in Pixeln.
+export const MARKER_WIDTH = 46;
+const MARKER_HEIGHT = 26;
+
+// Groesster Punkt in der Marke. Alles andere wird im selben Verhaeltnis
+// verkleinert wie in der Flaeche, sonst sagt die Tabelle etwas anderes ueber
+// die Kritikalitaet als das Bild.
+const MARKER_MAX_RADIUS = 11;
+
+/**
+ * Die Marke fuer eine Tabellenzeile: Rangnummer und derselbe Punkt wie in der
+ * Flaeche, in Farbe, Fuellung und Groessenverhaeltnis.
+ *
+ * Nummer und Punkt stehen zusammen in einem SVG und nicht als Text neben einem
+ * Bild. Zwei Elemente nebeneinander richten sich an verschiedenen Grundlinien
+ * aus, und bei Punkten von vier bis elf Pixeln Radius sieht man das sofort.
+ *
+ * @param {object} point Ein Eintrag aus matrix.points
+ * @param {number} rank  Platz in der Rangfolge, beginnend bei 1
+ */
+export function rowMarkerSvg(point, rank) {
+  const fill = pointColor(point);
+  const r = (radius(point.criticality) * MARKER_MAX_RADIUS) / MAX_RADIUS;
+  const cy = MARKER_HEIGHT / 2;
+  const cx = MARKER_WIDTH - MARKER_MAX_RADIUS - 2;
+
+  // Kein weisser Rand wie in der Flaeche: dort trennt er sich beruehrende
+  // Punkte, hier steht die Marke allein auf weissem Grund und der Rand wuerde
+  // den Punkt nur kleiner wirken lassen, als er ist.
+  const body = point.degraded
+    ? `fill="#FFFFFF" stroke="${fill}" stroke-width="1.6" stroke-dasharray="2.5 1.8"`
+    : `fill="${fill}" fill-opacity="0.85"`;
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARKER_WIDTH} ${MARKER_HEIGHT}" ` +
+    `width="${MARKER_WIDTH}" height="${MARKER_HEIGHT}" role="img" ` +
+    `aria-label="Point ${rank} in the matrix">` +
+    `<text x="16" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${INK}" ` +
+    `font-family="-apple-system, system-ui, sans-serif">${rank}</text>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" ${body}/>` +
+    `</svg>`
+  );
+}
+
+export function rowMarkerDataUri(point, rank) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rowMarkerSvg(point, rank))}`;
 }

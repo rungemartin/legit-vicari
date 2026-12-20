@@ -33,7 +33,7 @@ import ForgeReconciler, {
   Tooltip,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { matrixDataUri, MATRIX_WIDTH } from './matrixSvg.js';
+import { matrixDataUri, MATRIX_WIDTH, rowMarkerDataUri, MARKER_WIDTH } from './matrixSvg.js';
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
@@ -135,7 +135,10 @@ const App = () => {
 
   const head = {
     cells: [
-      { key: 'process', content: 'Process', width: 26 },
+      // Leere Überschrift: die Spalte trägt die Marke aus der Matrix, und ein
+      // Wort darüber ("Point", "#") erklärt weniger als die Marke selbst.
+      { key: 'marker', content: '', width: 5 },
+      { key: 'process', content: 'Process', width: 24 },
       { key: 'score', content: 'Risk', width: 8 },
       { key: 'concentration', content: 'Top person, by handling time', width: 14 },
       { key: 'assignee', content: 'Top person, by assignee', width: 12 },
@@ -145,9 +148,22 @@ const App = () => {
     ],
   };
 
-  const rows = matrix.points.map((point) => ({
+  const rows = matrix.points.map((point, index) => ({
     key: point.processId,
     cells: [
+      {
+        // Dieselbe Marke wie in der Flaeche: Nummer, Farbe und Groesse kommen
+        // aus derselben Funktion. Ohne sie muss ein Leser raten, welcher Punkt
+        // welche Zeile ist, und bei neun Punkten raet er falsch.
+        key: 'marker',
+        content: (
+          <Image
+            src={rowMarkerDataUri(point, index + 1)}
+            alt={`Point ${index + 1} in the matrix above`}
+            width={MARKER_WIDTH}
+          />
+        ),
+      },
       {
         key: 'process',
         content: (
@@ -235,7 +251,7 @@ const App = () => {
       <Stack alignInline="start">
         <Image
           src={matrixDataUri(matrix)}
-          alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data."
+          alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data. Each point carries its rank, and the same point is repeated beside its row in the table below."
           width={MATRIX_WIDTH}
         />
       </Stack>
