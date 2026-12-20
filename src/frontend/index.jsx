@@ -15,9 +15,17 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   DynamicTable,
+  Heading,
   Image,
   Inline,
+  List,
+  ListItem,
+  LoadingButton,
   Lozenge,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalTransition,
   SectionMessage,
   Spinner,
   Stack,
@@ -49,9 +57,63 @@ const GAP_REASONS = {
   noActorData: 'Executions were found, but none of them says who did the work.',
 };
 
+// Ein Block der Übergabeseite als UI-Kit-Komponenten. Dieselbe Struktur, die
+// renderStorageHtml nach Confluence schreibt, hier für die Vorschau. Eine
+// Quelle, zwei Darstellungen (US-29).
+const HandoverBlock = ({ block }) => {
+  if (block.kind === 'paragraph') {
+    return <Text weight={block.strong ? 'bold' : undefined}>{block.text}</Text>;
+  }
+  if (block.kind === 'list') {
+    return (
+      <List type="unordered">
+        {block.items.map((item, i) => (
+          <ListItem key={i}>{item}</ListItem>
+        ))}
+      </List>
+    );
+  }
+  if (block.kind === 'actions') {
+    return (
+      <List type="ordered">
+        {block.items.map((item, i) => (
+          <ListItem key={i}>
+            <Text weight="bold">{item.finding}</Text>
+            <Text>{item.action}</Text>
+          </ListItem>
+        ))}
+      </List>
+    );
+  }
+  if (block.kind === 'table') {
+    return (
+      <DynamicTable
+        head={{ cells: block.head.map((h, i) => ({ key: `h${i}`, content: h })) }}
+        rows={block.rows.map((row, r) => ({
+          key: `r${r}`,
+          cells: row.map((cell, c) => ({ key: `c${c}`, content: <Text>{cell}</Text> })),
+        }))}
+      />
+    );
+  }
+  return null;
+};
+
 const App = () => {
   const [matrix, setMatrix] = useState(null);
   const [error, setError] = useState(null);
+  const [handover, setHandover] = useState(null);
+  const [handoverLoading, setHandoverLoading] = useState(false);
+  const [handoverError, setHandoverError] = useState(null);
+
+  const openHandover = () => {
+    setHandoverLoading(true);
+    setHandoverError(null);
+    invoke('getHandoverPage')
+      .then(setHandover)
+      .catch((cause) => setHandoverError(String(cause)))
+      .finally(() => setHandoverLoading(false));
+  };
 
   useEffect(() => {
     invoke('getRiskMatrix')
@@ -185,6 +247,52 @@ const App = () => {
         isFixedSize
         emptyView={<Text>No process in this window could be scored.</Text>}
       />
+
+      {/* Der Score ist die Diagnose, die Übergabeseite die Behandlung. Der Knopf
+          wirkt auf Platz eins: das ist der Prozess, bei dem es sich am meisten
+          lohnt, und es erspart eine Auswahl, die niemand treffen will. */}
+      {matrix.points.length > 0 && (
+        <Stack space="space.100" alignInline="start">
+          <LoadingButton appearance="primary" isLoading={handoverLoading} onClick={openHandover}>
+            {`Draft a handover page for ${matrix.points[0].label}`}
+          </LoadingButton>
+          <Text color="color.text.subtle">
+            Turns the finding into a document somebody can act on: who is involved, what
+            documentation exists, what is missing, and what to do about it.
+          </Text>
+          {handoverError && (
+            <SectionMessage appearance="error" title="The handover page could not be built">
+              <Text>{handoverError}</Text>
+            </SectionMessage>
+          )}
+        </Stack>
+      )}
+
+      <ModalTransition>
+        {handover && (
+          <Modal onClose={() => setHandover(null)} width="x-large" shouldScrollInViewport>
+            <ModalBody>
+              <Stack space="space.200">
+                <Heading size="large">{handover.title}</Heading>
+                <Text color="color.text.subtle">{handover.lead}</Text>
+                {handover.sections.map((section) => (
+                  <Stack key={section.heading} space="space.100">
+                    <Heading size="small">{section.heading}</Heading>
+                    {section.blocks.map((block, i) => (
+                      <HandoverBlock key={i} block={block} />
+                    ))}
+                  </Stack>
+                ))}
+              </Stack>
+            </ModalBody>
+            <ModalFooter>
+              <Text color="color.text.subtle">
+                This is a preview. Writing it to Confluence is the next step.
+              </Text>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
 
       {matrix.dataGaps.length > 0 && (
         <Stack space="space.100">
