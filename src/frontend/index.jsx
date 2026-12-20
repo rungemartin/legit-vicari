@@ -434,7 +434,13 @@ const App = () => {
 
       {matrix.dataGaps.length > 0 && (
         <Stack space="space.100">
-          <Text weight="bold">Not scored</Text>
+          {/* Dieselbe Ueberschriftenstufe wie die Beschriftung der Tabelle
+              darueber. Beides sind Listen von Prozessen, und die zweite ist
+              der Rangliste gleichrangig, nicht untergeordnet: dass ein Prozess
+              nicht bewertet werden kann, ist genauso ein Ergebnis wie ein
+              Platz in der Rangfolge. Fett gesetzter Fliesstext liess sie wie
+              eine Fussnote aussehen. */}
+          <Heading size="medium">Not scored</Heading>
           <Text color="color.text.subtle">
             These processes are kept out of the ranking on purpose. A score of zero would read as
             &quot;no risk&quot;, and that is not what is known about them.
