@@ -74,7 +74,7 @@ Prerequisites: Node.js 24 (the Forge runtime is `nodejs24.x`), the [Forge CLI](h
 npm install
 npm run lint                 # JavaScript and JSX
 npm run typecheck            # the data model contract, no output files
-npm test                     # 107 tests, all green
+npm test                     # 124 tests, all green
 npm run generate:demo        # regenerate src/demo/dataset.js (deterministic, fixed seed)
 forge deploy -e development
 forge install -e development # first time only, choose your site and Jira
@@ -83,7 +83,7 @@ forge tunnel                 # local development against the installed app
 
 ### How the tests are organised
 
-`npm test` runs 107 tests and they are all green.
+`npm test` runs 124 tests and they are all green.
 
 The suite has two layers, and the distinction matters:
 
