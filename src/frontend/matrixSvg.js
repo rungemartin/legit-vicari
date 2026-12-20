@@ -301,3 +301,66 @@ export function rowMarkerSvg(point, rank) {
 export function rowMarkerDataUri(point, rank) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rowMarkerSvg(point, rank))}`;
 }
+
+// --- Der Konzentrationsbalken in der Tabelle (US-23) -----------------------
+
+export const BAR_WIDTH = 150;
+const BAR_HEIGHT = 16;
+const BAR_TRACK = '#EBECF0';
+const BAR_MARKER = '#172B4D';
+
+// Ab welchem Abstand die beiden Lesarten einander widersprechen. Darunter sagen
+// sie dasselbe, und eine Zahl danebenzuschreiben waere Rauschen in acht von
+// neun Zeilen. Darueber ist es der Befund, um den es diesem Produkt geht.
+export const DISAGREEMENT_THRESHOLD = 0.3;
+
+/**
+ * Widersprechen sich Haltezeit- und Assignee-Sicht bei diesem Prozess?
+ *
+ * Gilt in beide Richtungen. Der Fall, dass die Assignee-Sicht zu **hoch**
+ * liegt, ist nicht harmloser: dort sieht ein Dashboard ein Kopfmonopol, wo in
+ * Wahrheit mehrere Leute gearbeitet haben.
+ */
+export const readingsDisagree = (point) =>
+  !point.everAssigned ||
+  Math.abs(point.concentration - point.assigneeTopPersonShare) >= DISAGREEMENT_THRESHOLD;
+
+/**
+ * Ein Balken fuer die Haltezeit, mit einer Marke an der Assignee-Stelle.
+ *
+ * Bis hierher standen die zwei Lesarten als zwei stille Zahlenspalten
+ * nebeneinander. Die Seite behauptete im Text, dass sie auseinandergehen, und
+ * ueberliess es dem Leser, das aus zwei Prozentangaben selbst auszurechnen. Der
+ * Abstand zwischen Fuellung und Marke zeigt ihn ohne Rechnen.
+ *
+ * Die Zahl selbst bleibt daneben als Text stehen und wandert nicht ins Bild:
+ * im Demo-Video wird sie vorgelesen, und ein Balken laesst sich nicht vorlesen.
+ */
+export function concentrationBarSvg(point) {
+  const fill = pointColor(point);
+  const w = Math.max(2, point.concentration * BAR_WIDTH);
+  const parts = [
+    `<rect x="0" y="3" width="${BAR_WIDTH}" height="${BAR_HEIGHT - 6}" rx="3" fill="${BAR_TRACK}"/>`,
+    `<rect x="0" y="3" width="${w.toFixed(1)}" height="${BAR_HEIGHT - 6}" rx="3" fill="${fill}" fill-opacity="0.85"/>`,
+  ];
+
+  // Ohne je einen Assignee gibt es nichts zu vergleichen, und eine Marke bei
+  // null waere eine Behauptung ueber eine Person, die es nicht gab.
+  if (point.everAssigned) {
+    const mx = Math.min(BAR_WIDTH - 1.5, Math.max(1.5, point.assigneeTopPersonShare * BAR_WIDTH));
+    parts.push(
+      `<rect x="${(mx - 1.25).toFixed(1)}" y="0" width="2.5" height="${BAR_HEIGHT}" rx="1" fill="${BAR_MARKER}"/>`,
+    );
+  }
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BAR_WIDTH} ${BAR_HEIGHT}" ` +
+    `width="${BAR_WIDTH}" height="${BAR_HEIGHT}" role="img" aria-label="Share held by the top person">` +
+    parts.join('') +
+    `</svg>`
+  );
+}
+
+export function concentrationBarDataUri(point) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(concentrationBarSvg(point))}`;
+}
