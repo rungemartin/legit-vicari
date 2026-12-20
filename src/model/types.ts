@@ -112,4 +112,18 @@ export interface ScoreBreakdown {
 // Nur was die Formel in US-19 tatsächlich nutzt. Neue Felder nur mit Verwendung.
 export interface CohortStats {
   maxExecutionCount: number;
+
+  // Ausführungen je Prozess im Fenster, Schlüssel ist die Prozess-ID (US-49).
+  //
+  // Bewusste Vertragsänderung, additiv und optional. Die Kohorte zählt diese
+  // Zahlen ohnehin, um ihr Maximum zu bilden, und warf sie bisher weg; danach
+  // zählten `scoreProcess` und `computeCriticality` dieselbe Liste ein zweites
+  // und drittes Mal. Im Demo-Datensatz ist das nicht messbar, im Live-Modus
+  // (US-24) läuft die Berechnung unter einem Laufzeitlimit.
+  //
+  // Optional, damit `scoreProcess` einzeln aufrufbar bleibt, ohne dass der
+  // Aufrufer die Vorfilterung kennen muss: fehlt das Feld, zählt jede Funktion
+  // selbst. Wer es setzt, verantwortet, dass es zum Fenster passt, genau wie
+  // bei `maxExecutionCount`.
+  executionCountByProcessId?: Readonly<Record<string, number>>;
 }

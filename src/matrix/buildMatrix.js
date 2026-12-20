@@ -34,8 +34,18 @@ export const GAP_NO_ACTOR_DATA = 'noActorData';
  * Wert.
  */
 export function buildCohort(processes, window) {
-  const counts = processes.map((p) => countExecutionsInWindow(p.executions, window));
-  return { maxExecutionCount: counts.length > 0 ? Math.max(...counts) : 0 };
+  // Die Zahlen werden hier ohnehin gebildet. Sie wegzuwerfen und nur das
+  // Maximum zu behalten hiess, dass jeder Prozess danach zweimal neu gezählt
+  // wurde, in scoreProcess und in computeCriticality (US-49).
+  const executionCountByProcessId = {};
+  for (const p of processes) {
+    executionCountByProcessId[p.id] = countExecutionsInWindow(p.executions, window);
+  }
+  const counts = Object.values(executionCountByProcessId);
+  return {
+    maxExecutionCount: counts.length > 0 ? Math.max(...counts) : 0,
+    executionCountByProcessId,
+  };
 }
 
 /**
