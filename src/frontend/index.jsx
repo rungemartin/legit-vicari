@@ -14,6 +14,7 @@
 // englisch auftritt. Kommentare bleiben deutsch wie im übrigen Code.
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
+  Box,
   DynamicTable,
   Heading,
   Image,
@@ -31,11 +32,20 @@ import ForgeReconciler, {
   Stack,
   Text,
   Tooltip,
+  xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { matrixDataUri, MATRIX_WIDTH, rowMarkerDataUri, MARKER_WIDTH } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
 import { dangerHeadline, scoreFormula } from './scoreText.js';
+
+// Luft unter dem letzten Absatz.
+//
+// Die Projektseite sitzt in einem Rahmen fester Hoehe. Ohne diesen Abstand
+// klebt der letzte Satz des Blocks "Not scored" am unteren Rand, und man kann
+// nicht weiter scrollen, weil darunter nichts mehr kommt. Das liest sich wie
+// eine abgeschnittene Seite.
+const footerSpace = xcss({ height: '48px' });
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
@@ -401,6 +411,8 @@ const App = () => {
           ))}
         </Stack>
       )}
+
+      <Box xcss={footerSpace} />
     </Stack>
   );
 };
