@@ -286,20 +286,6 @@ const App = () => {
           </Stack>
         ),
       },
-      {
-        // "0 %" hiesse hier "die fuehrende Person haelt null Prozent", und das
-        // ergibt keinen Sinn. Gemeint ist, dass es nie einen Assignee gab, und
-        // das ist kein Nullwert, sondern der Befund selbst: genau an diesem
-        // Prozess verfehlt die Assignee-Sicht das Risiko vollstaendig.
-        key: 'assignee',
-        content: point.everAssigned ? (
-          <Text color="color.text.subtle">{asShare(point.assigneeTopPersonShare)}</Text>
-        ) : (
-          <Tooltip content="No work item in this process was ever assigned to anyone, so there is no assignee share to compare against. The handling time column comes from the changelog instead.">
-            <Text color="color.text.subtle">Never assigned</Text>
-          </Tooltip>
-        ),
-      },
       { key: 'coverage', content: <Box xcss={numberCell}><Text>{asShare(point.coverage)}</Text></Box> },
       { key: 'criticality', content: <Box xcss={numberCell}><Text>{asIndex(point.criticality)}</Text></Box> },
       { key: 'executions', content: <Box xcss={numberCell}><Text>{point.executionCount}</Text></Box> },
