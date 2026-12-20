@@ -166,11 +166,17 @@ const App = () => {
           einer Sekunde transportiert und die Tabelle die Belege liefert.
           Traegt die CSP die Data-URI nicht, bleibt hier der Alt-Text stehen
           und die Tabelle darunter trotzdem vollstaendig. */}
-      <Image
-        src={matrixDataUri(matrix)}
-        alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data."
-        width={MATRIX_WIDTH}
-      />
+      {/* Eigener Stack mit alignInline="start" nur fuer das Bild: ohne ihn
+          zentriert die Image-Komponente sich in der Seitenbreite, waehrend
+          Ueberschrift, Text und Tabelle links stehen. Der Stack umschliesst
+          allein das Bild, damit die Tabelle ihre volle Breite behaelt. */}
+      <Stack alignInline="start">
+        <Image
+          src={matrixDataUri(matrix)}
+          alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data."
+          width={MATRIX_WIDTH}
+        />
+      </Stack>
 
       <DynamicTable
         head={head}
