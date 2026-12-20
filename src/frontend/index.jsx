@@ -35,7 +35,15 @@ import ForgeReconciler, {
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { matrixDataUri, MATRIX_WIDTH, rowMarkerDataUri, MARKER_WIDTH } from './matrixSvg.js';
+import {
+  matrixDataUri,
+  MATRIX_WIDTH,
+  rowMarkerDataUri,
+  MARKER_WIDTH,
+  concentrationBarDataUri,
+  BAR_WIDTH,
+  readingsDisagree,
+} from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
 import { dangerHeadline, scoreFormula } from './scoreText.js';
 
@@ -46,6 +54,12 @@ import { dangerHeadline, scoreFormula } from './scoreText.js';
 // nicht weiter scrollen, weil darunter nichts mehr kommt. Das liest sich wie
 // eine abgeschnittene Seite.
 const footerSpace = xcss({ height: '48px' });
+
+// Zahlenspalten rechtsbuendig. Linksbuendige Zahlen unterschiedlicher Laenge
+// lassen das Auge bei jeder Zeile neu suchen, weil die Stellen nicht
+// untereinander stehen. Kopfzeile und Werte brauchen dieselbe Ausrichtung,
+// sonst steht die Ueberschrift neben ihrer Spalte.
+const numberCell = xcss({ textAlign: 'right' });
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
@@ -157,13 +171,15 @@ const App = () => {
       // Leere Überschrift: die Spalte trägt die Marke aus der Matrix, und ein
       // Wort darüber ("Point", "#") erklärt weniger als die Marke selbst.
       { key: 'marker', content: '', width: 5 },
-      { key: 'process', content: 'Process', width: 24 },
-      { key: 'score', content: 'Risk', width: 8 },
-      { key: 'concentration', content: 'Top person, by handling time', width: 14 },
-      { key: 'assignee', content: 'Top person, by assignee', width: 12 },
-      { key: 'coverage', content: 'Coverage', width: 10 },
-      { key: 'criticality', content: 'Criticality', width: 10 },
-      { key: 'executions', content: 'Executions', width: 10 },
+      { key: 'process', content: 'Process', width: 21 },
+      { key: 'score', content: <Box xcss={numberCell}>Risk</Box>, width: 7 },
+      // Eine Spalte statt zweier. Die Marke im Balken sitzt an der
+      // Assignee-Stelle, und wo die beiden Lesarten auseinandergehen, steht
+      // die Zahl darunter ausgeschrieben.
+      { key: 'concentration', content: 'Share held by the top person', width: 27 },
+      { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 9 },
+      { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 10 },
+      { key: 'executions', content: <Box xcss={numberCell}>Executions</Box>, width: 9 },
     ],
   };
 
@@ -237,12 +253,39 @@ const App = () => {
         // Produkt aus drei Werten, die alle in derselben Zeile stehen.
         key: 'score',
         content: (
-          <Tooltip content={scoreFormula(point)}>
-            <Text weight="bold">{asIndex(point.score)}</Text>
-          </Tooltip>
+          <Box xcss={numberCell}>
+            <Tooltip content={scoreFormula(point)}>
+              <Text weight="bold">{asIndex(point.score)}</Text>
+            </Tooltip>
+          </Box>
         ),
       },
-      { key: 'concentration', content: <Text>{asShare(point.concentration)}</Text> },
+      {
+        key: 'concentration',
+        content: (
+          <Stack space="space.050">
+            <Inline space="space.100" alignBlock="center">
+              <Text weight="bold">{asShare(point.concentration)}</Text>
+              <Image
+                src={concentrationBarDataUri(point)}
+                alt={`${asShare(point.concentration)} of the handling time, against ${
+                  point.everAssigned ? asShare(point.assigneeTopPersonShare) : 'no'
+                } by assignee`}
+                width={BAR_WIDTH}
+              />
+            </Inline>
+            {/* Nur wo sich die beiden Lesarten widersprechen. In den uebrigen
+                Zeilen sagen sie dasselbe, und die Zahl daneben waere Rauschen. */}
+            {readingsDisagree(point) && (
+              <Text color="color.text.subtle">
+                {point.everAssigned
+                  ? `Assignee view: ${asShare(point.assigneeTopPersonShare)}`
+                  : 'Never assigned, so there is no assignee view at all'}
+              </Text>
+            )}
+          </Stack>
+        ),
+      },
       {
         // "0 %" hiesse hier "die fuehrende Person haelt null Prozent", und das
         // ergibt keinen Sinn. Gemeint ist, dass es nie einen Assignee gab, und
@@ -257,9 +300,9 @@ const App = () => {
           </Tooltip>
         ),
       },
-      { key: 'coverage', content: <Text>{asShare(point.coverage)}</Text> },
-      { key: 'criticality', content: <Text>{asIndex(point.criticality)}</Text> },
-      { key: 'executions', content: <Text>{point.executionCount}</Text> },
+      { key: 'coverage', content: <Box xcss={numberCell}><Text>{asShare(point.coverage)}</Text></Box> },
+      { key: 'criticality', content: <Box xcss={numberCell}><Text>{asIndex(point.criticality)}</Text></Box> },
+      { key: 'executions', content: <Box xcss={numberCell}><Text>{point.executionCount}</Text></Box> },
     ],
   }));
 
@@ -340,6 +383,14 @@ const App = () => {
         isFixedSize
         emptyView={<Text>No process in this window could be scored.</Text>}
       />
+
+      {/* Warum in der Rangliste keine Namen stehen. Die Uebergabeseite sagt
+          es, die Tabelle sagte es nicht, und eine Spalte "Top person" ohne
+          Person liest sich sonst wie eine Luecke statt wie eine Entscheidung. */}
+      <Text color="color.text.subtle">
+        Vicari measures processes, not people, and stores no names. Shares belong to opaque keys.
+        The handover page names the process and leaves a column for a human to name the person.
+      </Text>
 
       {/* Der Score ist die Diagnose, die Übergabeseite die Behandlung. Der Knopf
           wirkt auf Platz eins: das ist der Prozess, bei dem es sich am meisten
