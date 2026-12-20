@@ -11,6 +11,9 @@ import {
   layoutPoints,
   rowMarkerSvg,
   isInDangerZone,
+  concentrationBarSvg,
+  BAR_WIDTH,
+  readingsDisagree,
 } from '../src/frontend/matrixSvg.js';
 import { errorDetail, MAX_DETAIL_LENGTH } from '../src/frontend/errorText.js';
 import { dangerHeadline, scoreFormula } from '../src/frontend/scoreText.js';
@@ -211,4 +214,46 @@ test('Die Formel erklaert den Fall, der wie ein Fehler aussieht', () => {
   const top = matrix.points[0];
   assert.equal(top.score.toFixed(2), top.criticality.toFixed(2));
   assert.match(scoreFormula(top), /concentration 100% × unprotected share 100%/);
+});
+
+// --- Konzentrationsbalken in der Tabelle (US-23) --------------------------
+
+test('Der Balken zeigt die Haltezeit und markiert die Assignee-Stelle', () => {
+  const p = matrix.points.find((x) => x.label === 'Database access and permissions');
+  const svg = concentrationBarSvg(p);
+  const rects = [...svg.matchAll(/<rect[^>]*width="([0-9.]+)"/g)].map((m) => Number(m[1]));
+  // Spur, Fuellung, Marke
+  assert.equal(rects.length, 3);
+  assert.equal(rects[0], BAR_WIDTH, 'die Spur ist so breit wie der Balken');
+  assert.ok(Math.abs(rects[1] - 0.9 * BAR_WIDTH) < 1, 'die Fuellung folgt der Haltezeit');
+  assert.equal(rects[2], 2.5, 'die Marke ist ein schmaler Strich');
+  // Die Marke sitzt bei 25 Prozent, also weit links von der Fuellung.
+  const mx = Number(/<rect x="([0-9.]+)" y="0"/.exec(svg)[1]);
+  assert.ok(Math.abs(mx + 1.25 - 0.25 * BAR_WIDTH) < 1);
+});
+
+test('Ohne je einen Assignee gibt es keine Marke', () => {
+  // Eine Marke bei null waere eine Behauptung ueber eine Person, die es nie gab.
+  const p = matrix.points.find((x) => x.everAssigned === false);
+  assert.ok(p, 'Testfall braucht einen Prozess ohne Assignee');
+  assert.equal([...concentrationBarSvg(p).matchAll(/<rect/g)].length, 2);
+});
+
+test('Der Widerspruch wird in beide Richtungen erkannt', () => {
+  const by = (label) => matrix.points.find((x) => x.label === label);
+  // Assignee-Sicht zu niedrig: das Dashboard sieht das Kopfmonopol nicht.
+  assert.equal(readingsDisagree(by('Database access and permissions')), true);
+  // Assignee-Sicht zu hoch: das Dashboard sieht eines, wo keines ist.
+  assert.equal(readingsDisagree(by('Legacy system access')), true);
+  // Nie zugewiesen zaehlt immer als Widerspruch.
+  assert.equal(readingsDisagree(by('Employee offboarding')), true);
+  // Wo beide dasselbe sagen, steht keine zweite Zahl.
+  assert.equal(readingsDisagree(by('Password reset and account unlock')), false);
+  assert.equal(readingsDisagree(by('VPN and remote access')), false);
+});
+
+test('Die Fuellung bleibt sichtbar, auch bei sehr kleinem Anteil', () => {
+  const tiny = { concentration: 0.001, assigneeTopPersonShare: 0, coverage: 1, everAssigned: false };
+  const rects = [...concentrationBarSvg(tiny).matchAll(/<rect[^>]*width="([0-9.]+)"/g)].map((m) => Number(m[1]));
+  assert.ok(rects[1] >= 2, 'ein winziger Anteil darf nicht unsichtbar werden');
 });
