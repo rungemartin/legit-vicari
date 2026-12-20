@@ -50,9 +50,15 @@ case: 0 percent by assignee, 65 percent by handling time, because somebody
 always closes it other than the person who did the work.
 
 **The matrix.** Concentration across, coverage up, point size is criticality.
-The dangerous quadrant is bottom right: one person, no safety net. Hollow points
-stand on thin data, and say so rather than pretending to a precision they do not
-have.
+The dangerous quadrant is bottom right: one person, no safety net. Each point
+carries its rank, and the same marker sits beside its row in the table, so
+colour and relative size carry over. Hollow points stand on thin data, and say
+so rather than pretending to a precision they do not have.
+
+**The documentation badge on every row.** Three states, not two: no documentation
+found, documentation found by a link somebody set, and documentation found by
+matching space and title. The third is a guess and says so. Claiming a document
+that belongs to a different process would be worse than claiming none.
 
 **`Audit evidence request` at the top, with three executions.** Rare processes
 never get documented, because nobody feels the pain often enough, and they are
@@ -62,6 +68,11 @@ invisible in every volume dashboard. Vicari ranks them where they belong.
 window. It is kept out of the ranking on purpose: a score of zero would read as
 "no risk", which is the most expensive mistake this kind of product can make.
 Missing data is shown as missing, with the reason stated.
+
+**The handover button under the table.** It turns the top ranked process into a
+document somebody can act on: why it was flagged, who is involved, what
+documentation exists, what is missing and what to do about each gap. Names are
+left blank on purpose. The app knows shares, not people.
 
 **`Password reset and account unlock` at 0.00**, with 130 executions and high
 criticality. That zero is real: the process is fully covered. It is there to show
@@ -73,10 +84,12 @@ Said plainly, so you do not go looking:
 
 - It does not read your Jira or Confluence data. Live data acquisition, the
   scheduled recomputation and the demo/live switch are designed but not built.
-- There is no Confluence handover document yet, no Rovo agent and no Teamwork
-  Graph integration.
-- The matrix is a static image. Points are not clickable, and the process detail
-  view is not built.
+- The handover document opens as a preview inside the app. Writing it to
+  Confluence is not built, and that is the only part of that flow missing.
+- There is no Rovo agent and no Teamwork Graph integration.
+- The matrix is a static image. Points carry their rank and the same marker
+  appears beside each table row, but the points are not clickable, and a
+  separate process detail view is not built.
 - The matrix uses fixed colours, so it does not follow Jira's dark theme.
 
 ## Reading or building the source
@@ -85,7 +98,7 @@ Said plainly, so you do not go looking:
 git clone https://github.com/rungemartin/legit-vicari
 cd legit-vicari
 npm install
-npm test            # 129 tests
+npm test            # 150 tests
 npm run lint
 npm run typecheck
 ```
