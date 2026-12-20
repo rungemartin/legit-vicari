@@ -70,6 +70,12 @@ const numberCell = xcss({ textAlign: 'right' });
 // margin: auto oder Flexbox kommt. textAlign deckt den ersten Fall zusaetzlich
 // direkt ab, und maxWidth faengt ein schmaleres Fenster ab, damit der Kasten
 // nicht aus der Seite laeuft.
+// Derselbe Grund wie beim Rahmen um die Matrix: die Image-Komponente
+// zentriert sich in der Breite, die sie bekommt. In einer Tabellenzelle war
+// das der ganze Rest der Spalte, und der Balken stand mitten im Nichts, weit
+// weg von seiner Zahl. Ein Kasten in Balkenbreite laesst nichts zu verteilen.
+const barFrame = xcss({ width: `${BAR_WIDTH}px` });
+
 const matrixFrame = xcss({
   width: `${MATRIX_WIDTH}px`,
   maxWidth: '100%',
@@ -186,12 +192,12 @@ const App = () => {
       // Leere Überschrift: die Spalte trägt die Marke aus der Matrix, und ein
       // Wort darüber ("Point", "#") erklärt weniger als die Marke selbst.
       { key: 'marker', content: '', width: 5 },
-      { key: 'process', content: 'Process', width: 21 },
+      { key: 'process', content: 'Process', width: 24 },
       { key: 'score', content: <Box xcss={numberCell}>Risk</Box>, width: 7 },
       // Eine Spalte statt zweier. Die Marke im Balken sitzt an der
       // Assignee-Stelle, und wo die beiden Lesarten auseinandergehen, steht
       // die Zahl darunter ausgeschrieben.
-      { key: 'concentration', content: 'Share held by the top person', width: 27 },
+      { key: 'concentration', content: 'Share held by the top person', width: 22 },
       { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 9 },
       { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 10 },
       { key: 'executions', content: <Box xcss={numberCell}>Executions</Box>, width: 9 },
@@ -281,13 +287,15 @@ const App = () => {
           <Stack space="space.050">
             <Inline space="space.100" alignBlock="center">
               <Text weight="bold">{asShare(point.concentration)}</Text>
-              <Image
-                src={concentrationBarDataUri(point)}
-                alt={`${asShare(point.concentration)} of the handling time, against ${
-                  point.everAssigned ? asShare(point.assigneeTopPersonShare) : 'no'
-                } by assignee`}
-                width={BAR_WIDTH}
-              />
+              <Box xcss={barFrame}>
+                <Image
+                  src={concentrationBarDataUri(point)}
+                  alt={`${asShare(point.concentration)} of the handling time, against ${
+                    point.everAssigned ? asShare(point.assigneeTopPersonShare) : 'no'
+                  } by assignee`}
+                  width={BAR_WIDTH}
+                />
+              </Box>
             </Inline>
             {/* Nur wo sich die beiden Lesarten widersprechen. In den uebrigen
                 Zeilen sagen sie dasselbe, und die Zahl daneben waere Rauschen. */}
@@ -295,7 +303,7 @@ const App = () => {
               <Text color="color.text.subtle">
                 {point.everAssigned
                   ? `Assignee view: ${asShare(point.assigneeTopPersonShare)}`
-                  : 'Never assigned, so there is no assignee view at all'}
+                  : 'Never assigned: no assignee view to compare'}
               </Text>
             )}
           </Stack>
