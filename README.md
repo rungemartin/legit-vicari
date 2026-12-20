@@ -2,7 +2,13 @@
 
 **Knowledge Risk Score for Jira Service Management.** Vicari finds the service processes that depend on a single person, before that person goes on leave, changes teams or quits.
 
-> Status: early development. Entry for Atlassian Codegeist 2026 (deadline 22 December 2026). The data model is in place, the scoring engine and UI are being built.
+> Status: Codegeist 2026 entry, submitted 22 December 2026.
+>
+> **Built:** the data model, the scoring engine, the demo dataset, the project page with the risk matrix and the ranking, and the handover document as a preview in the app.
+>
+> **Designed and not built:** reading Jira and Confluence, the scheduled recomputation, writing the handover page to Confluence, the Rovo agent, Teamwork Graph. Where this README describes those, it describes the design.
+>
+> `JUDGES.md` is the short version for someone evaluating the submission.
 
 ## The problem
 
@@ -18,8 +24,8 @@ KRS(process) = criticality x concentration x (1 - coverage)
 
 | Factor | What it measures | Source |
 |---|---|---|
-| Concentration | Share of the top person in the work on this process, time weighted from the issue changelog, not from the final assignee | Jira changelog |
-| Coverage | Five checks: documentation exists, reviewed within 12 months, executable, more than one executor, deputy named | Confluence, Jira |
+| Concentration | Share of the top person in the work on this process, time weighted over the assignment intervals, not from the final assignee | Jira changelog (designed); bundled dataset (built) |
+| Coverage | Five checks: documentation exists, reviewed within 12 months, executable, more than one executor, deputy named | Confluence, Jira (designed); bundled dataset (built) |
 | Criticality | Volume relative to the cohort, SLA or compliance relevance, impact on failure | Jira, configuration |
 
 Design decisions worth knowing:
@@ -27,18 +33,21 @@ Design decisions worth knowing:
 - **Top person share, not HHI.** "One person carries 83 percent of this process" is a sentence every manager understands, and it does not depend on team size. The Herfindahl index and the number of effective contributors are kept as secondary signals.
 - **No false all clear.** When there is not enough data to compute concentration, the score is `null`, never `0`. Zero would mean "no risk", which is the most expensive mistake this product can make. Each result carries its data basis and a `degraded` flag.
 - **Automation is reported separately.** App accounts are not counted as people. A process resolved mostly by automation shows up through `automationShare`, not as a one person monopoly.
-- **The output is an action, not a number.** For a risky process Vicari generates a handover page in Confluence.
+- **The output is an action, not a number.** For a risky process Vicari drafts a handover document: why it was flagged, who is involved, what documentation exists, what is missing and what to do about it. In the built version it opens as a preview in the app. Writing it to Confluence is designed and not built.
 
 ## Privacy
 
-The scoring layer never sees names or Atlassian account IDs. People are represented by an `ActorId`: an HMAC-SHA256 of the account ID with a salt that is generated once per installation and stored in Forge storage. No reverse mapping is stored, so stored scores cannot be read back into names. This is pseudonymisation, not anonymisation: whoever holds both the salt and the list of account IDs could recompute the keys, and only the app runtime has the salt. The UI shows anonymised statements such as "one person carries 80 percent of the handling time".
+The scoring layer never sees names or Atlassian account IDs. People are represented by an opaque `ActorId`, and a test checks that no such key ever reaches the page.
+
+**The built version never meets a real account ID**, because it reads nothing from the instance. The keys in the demo dataset are SHA-256 hashes of placeholder labels, generated once by `npm run generate:demo`.
+
+The design for live data is an HMAC-SHA256 of the account ID with a salt generated once per installation and stored in Forge storage, with no reverse mapping, so stored scores cannot be read back into names. That would be pseudonymisation, not anonymisation: whoever holds both the salt and the list of account IDs could recompute the keys. It is not built. The UI shows anonymised statements such as "one person carries 80 percent of the handling time".
 
 ## Architecture
 
-- **Forge app**, UI Kit, module `jira:projectPage`.
-- **Scheduled trigger** computes the scores. Walking issues and changelogs does not fit into the runtime limits of a page request.
-- **Forge KVS** stores results and the installation salt. The project page only reads.
-- **Demo mode and live mode.** Demo mode uses a synthetic dataset whose distributions are derived from aggregated parameters of real service desks, so the demo looks like real data without containing any. The Jira Cloud REST API cannot set a creation date, so twelve months of history cannot be created through issues. The dataset ships as one file (`src/demo/dataset.js`, generated by `npm run generate:demo`) and can be copied to Forge storage with the `seedDemoDataset` resolver. Scoring receives the same structure in both modes.
+- **Forge app**, UI Kit, module `jira:projectPage`. The manifest declares **no scopes at all**: the app reads nothing, writes nothing and sends nothing.
+- **The page computes on request.** Ten processes are cheap, and there is no cached result that can go stale. Designed for live data: a **scheduled trigger** does the computation and **Forge KVS** holds the results and the installation salt, because walking issues and changelogs does not fit into the runtime limits of a page request. Neither is built, which is why no scope is needed.
+- **The bundled dataset.** A synthetic dataset whose distributions are derived from aggregated parameters of real service desks, so the demo looks like real data without containing any. The Jira Cloud REST API cannot set a creation date, so twelve months of history cannot be created through issues. It ships as one file (`src/demo/dataset.js`, generated by `npm run generate:demo`) and is read from the app bundle. `src/demo/storage.js` can copy it into Forge storage and is tested, but nothing calls it in this version. A live mode would hand scoring the same structure.
 - **Pure scoring functions.** Everything that needs network access (finding docs, judging executability, filtering app accounts) happens in data acquisition. The scoring functions only take the typed input and are testable without Jira.
 
 ## Repository layout
@@ -56,7 +65,10 @@ src/scoring/score.js               scoreProcess(): assembles the ScoreBreakdown 
 src/matrix/buildMatrix.js          buildMatrix(): scores a whole dataset into matrix points and data gaps (US-22)
 src/demo/dataset.js                Generated demo dataset (8 people, 10 processes, 12 months)
 src/demo/loadDemoDataset.js        loadDemoDataset(): returns { processes, window }, same shape as live mode
-src/demo/storage.js                Writes the demo dataset to Forge storage and reads it back
+src/demo/storage.js                Writes the demo dataset to Forge storage and reads it back (not wired up)
+src/handover/buildHandoverPage.js  buildHandoverPage(): the handover document as a structure, plus renderStorageHtml (US-29, US-30)
+src/frontend/matrixSvg.js          Draws the risk matrix as SVG and the row markers for the table (US-22, US-23)
+src/frontend/errorText.js          Prepares the technical detail shown under an error message (US-51)
 scripts/generate-demo-dataset.mjs  Deterministic generator for src/demo/dataset.js
 test/                              Tests (node:test), run with npm test
 src/frontend/index.jsx             UI Kit frontend
@@ -74,7 +86,7 @@ Prerequisites: Node.js 24 (the Forge runtime is `nodejs24.x`), the [Forge CLI](h
 npm install
 npm run lint                 # JavaScript and JSX
 npm run typecheck            # the data model contract, no output files
-npm test                     # 129 tests, all green
+npm test                     # 157 tests, all green
 npm run generate:demo        # regenerate src/demo/dataset.js (deterministic, fixed seed)
 forge deploy -e development
 forge install -e development # first time only, choose your site and Jira
@@ -83,7 +95,7 @@ forge tunnel                 # local development against the installed app
 
 ### How the tests are organised
 
-`npm test` runs 129 tests and they are all green.
+`npm test` runs 157 tests and they are all green.
 
 The suite has two layers, and the distinction matters:
 

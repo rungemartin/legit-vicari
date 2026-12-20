@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { buildHandoverPage, renderStorageHtml } from '../src/handover/buildHandoverPage.js';
 import { scoreProcess } from '../src/scoring/score.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
-import { buildCohort } from '../src/matrix/buildMatrix.js';
+import { buildCohort, buildMatrix } from '../src/matrix/buildMatrix.js';
+import { renderMatrixSvg } from '../src/frontend/matrixSvg.js';
 
 const dataset = loadDemoDataset();
 const cohort = buildCohort(dataset.processes, dataset.window);
@@ -165,4 +166,53 @@ test('Das Storage-Format maskiert, was aus den Daten kommt', () => {
   const html = renderStorageHtml(page);
   assert.ok(!html.includes('<script>'), 'spitze Klammern aus Daten müssen maskiert sein');
   assert.match(html, /&lt;script&gt;/);
+});
+
+// --- Keine Akteurs-Schlüssel in der Oberfläche (US-23, Gegenlesen 20.12.2026) ---
+
+test('Kein Akteurs-Schlüssel erreicht Seite, HTML oder Fläche', () => {
+  // Der Test darüber sucht die Zeichenkette ACTOR_. Das ist nur der Name der
+  // Konstanten im Generator: im Datensatz stehen 64-stellige Hex-Schlüssel.
+  // Gegen die hat bisher nichts geprüft, obwohl genau sie die Pseudonymisierung
+  // tragen. Ein Schlüssel auf der Seite wäre keine Namensnennung, aber eine
+  // stabile Kennung, über die zwei Prozesse derselben Person zugeordnet werden
+  // könnten.
+  const keys = [
+    ...new Set(
+      dataset.processes.flatMap((p) =>
+        p.executions.flatMap((e) => [
+          ...e.assignments.map((a) => a.actorId),
+          ...e.changelogActors,
+          e.finalAssignee,
+        ]),
+      ),
+    ),
+  ].filter((id) => typeof id === 'string' && id.length > 0);
+
+  assert.ok(keys.length > 0, 'Testfall braucht Akteurs-Schlüssel im Datensatz');
+
+  const matrix = buildMatrix(dataset, '2026-12-20T00:00:00.000Z');
+  const surfaces = [
+    JSON.stringify(matrix),
+    renderMatrixSvg(matrix),
+    ...dataset.processes.map((p) => {
+      const page = buildHandoverPage({
+        process: p,
+        breakdown: scoreProcess(p, dataset.window, cohort),
+        window: dataset.window,
+        computedAt: '2026-12-20T00:00:00.000Z',
+      });
+      return JSON.stringify(page) + renderStorageHtml(page);
+    }),
+  ].join('\n');
+
+  for (const key of keys) {
+    assert.ok(!surfaces.includes(key), `Akteurs-Schlüssel ${key.slice(0, 12)}… steht in der Ausgabe`);
+  }
+
+  // Und keine andere lange Hex-Kette, falls ein Schlüssel je anders gebildet wird.
+  assert.ok(
+    !/\b[0-9a-f]{32,}\b/.test(surfaces),
+    'eine lange Hex-Kette steht in der Ausgabe',
+  );
 });

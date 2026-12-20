@@ -42,21 +42,31 @@ and nothing in their tooling tells them which ones.
 
 ## What it does
 
-Vicari scores every process in Jira Service Management on two axes.
+Vicari scores service processes on two axes. In this version it scores the ten
+processes in the bundled demo dataset, not the request types in your own Jira
+Service Management project. Why that is deliberate is the first item under
+"Challenges we ran into".
 
 **Concentration** measures how heavily execution depends on a single person.
 Not by counting who was the assignee when the work item closed, but by how much
-of each work item's lifetime a person actually held it, reconstructed from the
-changelog. The two readings differ more than you would expect, and that
+of each work item's lifetime a person actually held it. In a live instance
+those holding periods come from the Jira changelog; that reader is specified and
+not built, and in this version they ship with the dataset. The two readings
+differ more than you would expect, and that
 difference is the point. In the bundled dataset, `Database access and
 permissions` reads 25 percent by assignee and 90 percent by handling time.
-`Employee offboarding` reads 0 percent by assignee and 65 percent by handling
-time, because somebody other than the person who did the work always closes it.
+`Employee offboarding` is the sharper case: 0 percent by assignee, and 65
+percent in the handling time column. No work item in that process was ever
+assigned to anyone, so there is no holding time to measure at all. The score
+falls back to who appears in the changelog, the row is marked as thin data, and
+the number is offered as an indication rather than a measurement.
 
 **Coverage** measures protection through five checks: documentation exists, it
 has been reviewed in the last twelve months, it is actually executable (steps,
 responsibilities, required systems), a second person carried a meaningful share
-of the work, and a deputy is named.
+of the work, and a deputy is named. On the bundled dataset those five run over
+documentation fields that ship with each process. Looking the documents up in
+Confluence is specified and not built.
 
 Both are weighted by criticality: volume, SLA or compliance flag, and impact on
 failure. The result is a matrix where the dangerous quadrant is visible at a
@@ -88,7 +98,8 @@ dataset is part of the bundle.
 
 The architecture is split along one line: everything that computes is pure.
 `src/scoring/` has no network access, no Jira calls and no `@forge/*` imports.
-Data acquisition hands it typed input and gets numbers back. That is what makes
+Whatever loads the data hands it typed input and gets numbers back; today that
+is the demo loader, and a live reader would take the same place. That is what makes
 the whole model testable without a Jira site at all, and it is why the test
 suite runs in under a second.
 

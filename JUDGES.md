@@ -8,9 +8,12 @@ Vicari finds the service processes that only one person can actually run, and
 ranks them by how much it would hurt if that person left.
 
 It measures concentration from **how long each person held the work item**,
-reconstructed from the changelog, not from who was the assignee when it closed.
-Those two readings disagree more than you would expect, and that difference is
-the whole point of the app.
+not from who was the assignee when it closed. Those two readings disagree more
+than you would expect, and that difference is the whole point of the app.
+
+In a live instance those holding periods would be reconstructed from the Jira
+changelog. That reader is not built. In this version they ship with the bundled
+dataset, already in the shape the scoring functions take.
 
 ## Install
 
@@ -46,9 +49,15 @@ against live data; only the source of the executions differs.
 
 **The two concentration columns.** `Database access and permissions` reads 25
 percent by assignee and 90 percent by handling time. A dashboard that looks at
-who closed the ticket sees nothing here. `Employee offboarding` is the extreme
-case: 0 percent by assignee, 65 percent by handling time, because somebody
-always closes it other than the person who did the work.
+who closed the ticket sees nothing here.
+
+`Employee offboarding` is the extreme case, and it is worth reading carefully:
+0 percent by assignee, 65 percent in the handling time column. **No work item in
+this process was ever assigned to anyone.** There is no holding time to measure,
+so the score falls back to who appears in the changelog, and 65 percent is a
+share of that, not of handling time. The row says so: it carries a `Thin data`
+badge, and the column is an indication rather than a measurement. This is the
+fallback ladder doing its job rather than reporting a confident number.
 
 **The matrix.** Concentration across, coverage up, point size is criticality.
 The dangerous quadrant is bottom right: one person, no safety net. Each point
@@ -99,7 +108,7 @@ Said plainly, so you do not go looking:
 git clone https://github.com/rungemartin/legit-vicari
 cd legit-vicari
 npm install
-npm test            # 150 tests
+npm test            # 157 tests
 npm run lint
 npm run typecheck
 ```
