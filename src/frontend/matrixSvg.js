@@ -14,9 +14,15 @@
 // senkrecht, und das gefaehrliche Feld liegt rechts unten. Eine Person, kein
 // Netz. Deshalb waechst die Absicherung nach oben: unten heisst ungeschuetzt.
 
-const W = 680;
-const H = 400;
-const PAD = { top: 24, right: 28, bottom: 52, left: 62 };
+// Das SVG wird in genau dieser Groesse angezeigt, nicht skaliert. Ein
+// hochskaliertes SVG zieht seine Schriften mit, und aus 11 Pixel werden auf
+// voller Seitenbreite 24: das sah aus wie ein Plakat. Deshalb Festbreite, und
+// die Image-Komponente bekommt dieselbe Zahl.
+export const MATRIX_WIDTH = 900;
+
+const W = MATRIX_WIDTH;
+const H = 500;
+const PAD = { top: 28, right: 34, bottom: 62, left: 76 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
@@ -37,7 +43,7 @@ const y = (coverage) => PAD.top + (1 - coverage) * PLOT_H;
 
 // Punktgroesse nach Kritikalitaet. Untergrenze 5, damit ein unkritischer
 // Prozess sichtbar bleibt und nicht aus der Flaeche verschwindet.
-const radius = (criticality) => 5 + criticality * 9;
+const radius = (criticality) => 7 + criticality * 12;
 
 const escapeText = (value) =>
   String(value)
@@ -72,21 +78,21 @@ export function renderMatrixSvg(matrix, labelCount = 3) {
   const danger =
     `<rect x="${x(0.5)}" y="${y(0.5)}" width="${PLOT_W / 2}" height="${PLOT_H / 2}" ` +
     `fill="${DANGER_FILL}" stroke="${DANGER_EDGE}" stroke-width="1"/>` +
-    `<text x="${x(0.98)}" y="${y(0.46)}" text-anchor="end" font-size="11" font-weight="600" fill="#AE2E24" ` +
+    `<text x="${x(0.98)}" y="${y(0.46)}" text-anchor="end" font-size="12" font-weight="600" fill="#AE2E24" ` +
     `font-family="-apple-system, system-ui, sans-serif">One person, no safety net</text>`;
 
   const axisLabels =
-    `<text x="${PAD.left + PLOT_W / 2}" y="${H - 14}" text-anchor="middle" font-size="12" fill="${INK}" ` +
+    `<text x="${PAD.left + PLOT_W / 2}" y="${H - 18}" text-anchor="middle" font-size="13" fill="${INK}" ` +
     `font-family="-apple-system, system-ui, sans-serif">Concentration: share held by the top person</text>` +
-    `<text x="16" y="${PAD.top + PLOT_H / 2}" text-anchor="middle" font-size="12" fill="${INK}" ` +
-    `transform="rotate(-90 16 ${PAD.top + PLOT_H / 2})" ` +
+    `<text x="20" y="${PAD.top + PLOT_H / 2}" text-anchor="middle" font-size="13" fill="${INK}" ` +
+    `transform="rotate(-90 20 ${PAD.top + PLOT_H / 2})" ` +
     `font-family="-apple-system, system-ui, sans-serif">Coverage</text>` +
     [0, 0.5, 1]
       .map(
         (t) =>
-          `<text x="${x(t)}" y="${PAD.top + PLOT_H + 18}" text-anchor="middle" font-size="10" fill="${MUTED}" ` +
+          `<text x="${x(t)}" y="${PAD.top + PLOT_H + 20}" text-anchor="middle" font-size="11" fill="${MUTED}" ` +
           `font-family="-apple-system, system-ui, sans-serif">${Math.round(t * 100)}%</text>` +
-          `<text x="${PAD.left - 10}" y="${y(t) + 3}" text-anchor="end" font-size="10" fill="${MUTED}" ` +
+          `<text x="${PAD.left - 12}" y="${y(t) + 3}" text-anchor="end" font-size="11" fill="${MUTED}" ` +
           `font-family="-apple-system, system-ui, sans-serif">${Math.round(t * 100)}%</text>`,
       )
       .join('');
@@ -121,11 +127,18 @@ export function renderMatrixSvg(matrix, labelCount = 3) {
       const r = radius(p.criticality);
       const cx = clampX(x(p.concentration), r);
       const cy = clampY(y(p.coverage), r);
-      const right = cx > PAD.left + PLOT_W * 0.6;
-      const tx = right ? cx - r - 8 : cx + r + 8;
+
+      // Die Beschriftung steht ueber dem Punkt, nicht daneben. Daneben zeigt
+      // sie bei dicht beieinanderliegenden Punkten scheinbar auf den Nachbarn:
+      // genau das ist unten rechts passiert, wo zwei Prozesse nebeneinander
+      // auf der Nulllinie sitzen.
+      const nearRight = cx > PAD.left + PLOT_W * 0.78;
+      const nearLeft = cx < PAD.left + PLOT_W * 0.22;
+      const anchor = nearRight ? 'end' : nearLeft ? 'start' : 'middle';
+      const tx = nearRight ? cx + r : nearLeft ? cx - r : cx;
       return (
-        `<text x="${tx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="${right ? 'end' : 'start'}" ` +
-        `font-size="11" font-weight="700" fill="${INK}" ` +
+        `<text x="${tx.toFixed(1)}" y="${(cy - r - 9).toFixed(1)}" text-anchor="${anchor}" ` +
+        `font-size="12" font-weight="700" fill="${INK}" ` +
         `font-family="-apple-system, system-ui, sans-serif">${escapeText(p.label)}</text>`
       );
     })
