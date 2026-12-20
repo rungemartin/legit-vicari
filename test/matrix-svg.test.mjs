@@ -5,7 +5,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { renderMatrixSvg, matrixDataUri } from '../src/frontend/matrixSvg.js';
+import {
+  renderMatrixSvg,
+  matrixDataUri,
+  layoutPoints,
+  rowMarkerSvg,
+} from '../src/frontend/matrixSvg.js';
 import { buildMatrix } from '../src/matrix/buildMatrix.js';
 import { loadDemoDataset } from '../src/demo/loadDemoDataset.js';
 
@@ -54,4 +59,91 @@ test('Die Data-URI ist korrekt kodiert und bleibt handhabbar gross', () => {
   // Keine harte Grenze bekannt, aber eine URI im Megabyte-Bereich wäre ein
   // Warnzeichen. Zehn Prozesse liegen bei etwa sechs Kilobyte.
   assert.ok(uri.length < 100000, `Data-URI ist ${uri.length} Zeichen gross`);
+});
+
+// --- Nummerierung und Marke in der Tabelle (US-23) -------------------------
+
+test('Jeder Punkt traegt seine Rangnummer', () => {
+  for (let rank = 1; rank <= matrix.points.length; rank += 1) {
+    assert.ok(
+      new RegExp(`>${rank}</text>`).test(svg),
+      `Nummer ${rank} fehlt in der Flaeche`,
+    );
+  }
+});
+
+test('Keine zwei Punkte ueberlappen sich', () => {
+  // Vor der Nummerierung lagen "Employee offboarding" und "Legacy system
+  // access" zehn Pixel auseinander, der kleinere verschwand im groesseren.
+  // Neun Prozesse muessen als neun Punkte sichtbar sein.
+  const placed = layoutPoints(matrix.points);
+  for (let i = 0; i < placed.length; i += 1) {
+    for (let j = i + 1; j < placed.length; j += 1) {
+      const a = placed[i];
+      const b = placed[j];
+      const d = Math.hypot(a.cx - b.cx, a.cy - b.cy);
+      assert.ok(
+        d >= a.r + b.r,
+        `${a.p.label} und ${b.p.label} ueberlappen sich (${d.toFixed(1)} < ${(a.r + b.r).toFixed(1)})`,
+      );
+    }
+  }
+});
+
+test('Das Auseinanderruecken verschiebt Punkte nur wenig', () => {
+  // Die Lage ist die Aussage. Verschoben wird, damit nichts verdeckt wird,
+  // nicht um ein huebscheres Bild zu bekommen. Mehr als der groesste
+  // Punktdurchmesser waere keine Darstellungsfrage mehr.
+  const W = 900;
+  const PAD = { top: 28, right: 34, bottom: 62, left: 76 };
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = 500 - PAD.top - PAD.bottom;
+  for (const { p, cx, cy, r } of layoutPoints(matrix.points)) {
+    const wantX = PAD.left + p.concentration * plotW;
+    const wantY = PAD.top + (1 - p.coverage) * plotH;
+    assert.ok(
+      Math.hypot(cx - wantX, cy - wantY) <= 2 * r + 6,
+      `${p.label} wurde zu weit verschoben`,
+    );
+  }
+});
+
+test('Das Layout ist deterministisch', () => {
+  // Gleiche Eingabe, gleiches Bild: sonst ist jeder Screenshot ein anderer.
+  assert.deepEqual(layoutPoints(matrix.points), layoutPoints(matrix.points));
+});
+
+test('Die Marke der Tabelle traegt Nummer, Farbe und Groesse des Punktes', () => {
+  const [first] = matrix.points;
+  const marker = rowMarkerSvg(first, 1);
+  assert.match(marker, />1<\/text>/, 'die Rangnummer fehlt');
+  assert.match(marker, /<circle /, 'der Punkt fehlt');
+  // Derselbe Prozess liegt im gefaehrlichen Feld, also dieselbe Farbe wie dort.
+  assert.ok(marker.includes('#DE350B'), 'die Marke verwendet eine andere Farbe als die Flaeche');
+});
+
+test('Groessenverhaeltnisse zwischen Flaeche und Tabelle bleiben gleich', () => {
+  // Die Marke darf die Kritikalitaet nicht anders erzaehlen als das Bild.
+  const radiusOf = (svgText) => Number(/<circle[^>]*\br="([0-9.]+)"/.exec(svgText)[1]);
+  const sorted = [...matrix.points].sort((a, b) => a.criticality - b.criticality);
+  const low = sorted[0];
+  const high = sorted[sorted.length - 1];
+  const inPlot = layoutPoints(matrix.points);
+  const rOf = (p) => inPlot.find((q) => q.p.processId === p.processId).r;
+  const plotRatio = rOf(high) / rOf(low);
+  const markerRatio = radiusOf(rowMarkerSvg(high, 1)) / radiusOf(rowMarkerSvg(low, 2));
+  // Die Marke rundet ihren Radius auf eine Nachkommastelle, damit das SVG
+  // lesbar bleibt. Bei Radien um fuenf Pixel sind das bis zu ein Prozent, und
+  // genau diese Toleranz steht hier. Enger geprueft wuerde der Test die
+  // Rundung messen und nicht das Verhaeltnis.
+  assert.ok(
+    Math.abs(plotRatio - markerRatio) < 0.05,
+    `Verhaeltnis in der Flaeche ${plotRatio.toFixed(3)}, in der Tabelle ${markerRatio.toFixed(3)}`,
+  );
+});
+
+test('Eine duenne Datengrundlage wird auch in der Tabelle hohl gezeichnet', () => {
+  const degraded = matrix.points.find((p) => p.degraded);
+  assert.ok(degraded, 'Testfall braucht einen Prozess auf duenner Datengrundlage');
+  assert.match(rowMarkerSvg(degraded, 1), /stroke-dasharray/);
 });
