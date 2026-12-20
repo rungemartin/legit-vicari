@@ -178,9 +178,30 @@ const App = () => {
                   <Lozenge appearance="moved">Thin data</Lozenge>
                 </Tooltip>
               )}
-              {point.docLinkBasis === 'none' && (
+              {/* Jede Zeile traegt genau ein Doku-Kennzeichen, auch die guten.
+                  Zwei Gruende. Ohne Kennzeichen ist eine Zeile niedriger als
+                  ihre Nachbarn, und die Tabelle wird unruhig. Wichtiger: ein
+                  fehlendes Kennzeichen liest sich als "nicht geprueft", nicht
+                  als "in Ordnung". Was geprueft wurde, soll dastehen.
+
+                  Drei Zustaende statt zwei, weil die Verknuepfungsleiter aus
+                  US-18 drei kennt. "Docs guessed" ist der Fall aus US-44: der
+                  Artikel wurde ueber Space und Titel gefunden, nicht ueber
+                  einen gesetzten Link. Sagt die Oberflaeche das nicht,
+                  behauptet das Produkt eine Dokumentation, die zu einem
+                  anderen Prozess gehoeren kann. Gelb wie "Thin data", weil es
+                  dasselbe meint: die Zahl steht, die Grundlage wackelt. */}
+              {point.docLinkBasis === 'none' ? (
                 <Tooltip content="No documentation could be linked to this process.">
                   <Lozenge appearance="removed">No docs</Lozenge>
+                </Tooltip>
+              ) : point.docLinkBasis === 'spaceAndTitleMatch' ? (
+                <Tooltip content="Documentation was matched by space and title, not by a link anyone set. This is a guess: confirm it is the right page before relying on it.">
+                  <Lozenge appearance="moved">Docs guessed</Lozenge>
+                </Tooltip>
+              ) : (
+                <Tooltip content="Documentation is linked directly from the request type. Whether it is current and usable is what the coverage column measures.">
+                  <Lozenge appearance="success">Docs linked</Lozenge>
                 </Tooltip>
               )}
               {point.rareProcess && (

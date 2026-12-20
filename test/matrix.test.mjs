@@ -172,3 +172,35 @@ test('computedAt und Zeitfenster werden unverändert durchgereicht', () => {
 test('Reproduzierbarkeit: zweimaliger Lauf liefert identische Werte', () => {
   assert.deepEqual(buildMatrix(loadDemoDataset(), COMPUTED_AT), buildMatrix(loadDemoDataset(), COMPUTED_AT));
 });
+
+// --- Kennzeichen in der Tabelle (US-23) -----------------------------------
+
+test('Jeder Punkt traegt eine bekannte Doku-Grundlage', () => {
+  // Die Tabelle zeigt je Zeile genau ein Doku-Kennzeichen: "No docs",
+  // "Docs guessed" oder "Docs linked". Eine Zeile ohne Kennzeichen waere
+  // niedriger als ihre Nachbarn und liesse sich als "nicht geprueft" lesen.
+  // Kommt eine vierte Grundlage dazu, faellt sie in den Zweig "Docs linked",
+  // und dieser Test sagt, dass jemand entscheiden muss, ob das stimmt.
+  const known = ['none', 'spaceAndTitleMatch', 'requestTypeLink', 'configured'];
+  const matrix = buildMatrix(loadDemoDataset(), '2026-12-01T00:00:00.000Z');
+  for (const point of matrix.points) {
+    assert.ok(
+      known.includes(point.docLinkBasis),
+      `${point.label}: unbekannte Doku-Grundlage ${point.docLinkBasis}`,
+    );
+  }
+});
+
+test('Die unsichere Doku-Zuordnung kommt im Datensatz vor', () => {
+  // Sonst waere das Kennzeichen "Docs guessed" ungetesteter Code, den kein
+  // Juror je sieht. Es ist der sichtbare Teil von US-44.
+  const matrix = buildMatrix(loadDemoDataset(), '2026-12-01T00:00:00.000Z');
+  assert.ok(
+    matrix.points.some((p) => p.docLinkBasis === 'spaceAndTitleMatch'),
+    'kein Prozess mit geratener Doku-Zuordnung',
+  );
+  assert.ok(
+    matrix.points.some((p) => p.docLinkBasis === 'requestTypeLink'),
+    'kein Prozess mit gesetztem Doku-Link',
+  );
+});
