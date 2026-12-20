@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   DynamicTable,
+  Image,
   Inline,
   Lozenge,
   SectionMessage,
@@ -24,6 +25,7 @@ import ForgeReconciler, {
   Tooltip,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { matrixDataUri } from './matrixSvg.js';
 
 // Aus '2025-12-01T00:00:00.000Z' wird '2025-12-01'.
 const asDate = (iso) => String(iso).slice(0, 10);
@@ -159,6 +161,16 @@ const App = () => {
           </Text>
         </SectionMessage>
       )}
+
+      {/* Die Matrix als Bild. Steht vor der Tabelle, weil sie die Aussage in
+          einer Sekunde transportiert und die Tabelle die Belege liefert.
+          Traegt die CSP die Data-URI nicht, bleibt hier der Alt-Text stehen
+          und die Tabelle darunter trotzdem vollstaendig. */}
+      <Image
+        src={matrixDataUri(matrix)}
+        alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data."
+        width="100%"
+      />
 
       <DynamicTable
         head={head}
