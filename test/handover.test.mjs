@@ -69,10 +69,32 @@ test('Jede nicht bestandene Prüfung wird zu einer Massnahme', () => {
 
   const [actions] = blocksOfKind(page, 'actions');
   assert.ok(actions, 'es muss einen Massnahmenblock geben');
+  // Dieser Prozess hat Dokumentation, also wird keine Prüfung als Folgefehler
+  // unterdrückt. Der Fall ohne Doku steht im Test darunter.
+  assert.equal(breakdown.signals.coverageChecks.docExists, true);
   assert.equal(actions.items.length, failed.length);
   for (const item of actions.items) {
     assert.ok(item.finding.length > 0 && item.action.length > 0);
   }
+});
+
+test('Fehlende Dokumentation ergibt eine Massnahme, nicht drei', () => {
+  // Ohne Dokumentation scheitern drei der fünf Prüfungen: es gibt keine, sie
+  // ist nicht geprüft, sie ist nicht ausführbar. Für die Bewertung ist das
+  // richtig. Auf der Seite stand dadurch "None was found" und direkt darunter
+  // "The documentation has not been reviewed in the last twelve months", also
+  // eine Aussage über ein Dokument, das es nicht gibt.
+  const { process, breakdown, page } = pageFor('rt-audit-evidence');
+  assert.equal((process.docs ?? []).length, 0, 'Testfall braucht einen Prozess ohne Doku');
+  assert.equal(breakdown.signals.coverageChecks.docExists, false);
+
+  const [actions] = blocksOfKind(page, 'actions');
+  const findings = actions.items.map((i) => i.finding).join(' ');
+  assert.match(findings, /No documentation is linked/);
+  assert.ok(
+    !/has not been reviewed|does not make it executable/.test(findings),
+    'Folgefehler fehlender Doku gehören nicht als eigene Befunde auf die Seite',
+  );
 });
 
 test('Ein vollständig abgesicherter Prozess bekommt keine Aufgabenliste', () => {

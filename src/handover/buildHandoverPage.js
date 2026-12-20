@@ -47,7 +47,9 @@ const DOC_LINK_WORDING = {
 const ACTIONS = {
   docExists: {
     finding: 'No documentation is linked to this process.',
-    action: 'Write it down. One page, the steps in order, who is involved, which systems are touched.',
+    action:
+      'Write it down. One page, the steps in order, who is involved, which systems are touched. ' +
+      'Then record a review date on it, because a page nobody has confirmed is a page nobody trusts.',
   },
   docReviewedWithin12Months: {
     finding: 'The documentation has not been reviewed in the last twelve months.',
@@ -65,6 +67,25 @@ const ACTIONS = {
     finding: 'No deputy is named.',
     action: 'Name one, and write the name in the documentation rather than leaving it as an understanding.',
   },
+};
+
+// Prüfungen, die nur deshalb scheitern, weil eine andere Prüfung gescheitert
+// ist. Für die Bewertung zählen sie einzeln und das ist richtig: fehlende
+// Dokumentation reisst drei von fünf Löchern ins Sicherheitsnetz. Auf der
+// Übergabeseite wären es drei Massnahmen für eine einzige Ursache, und die
+// zweite und dritte würden von einem Dokument reden, das es nicht gibt
+// ("None was found" und direkt darunter "The documentation has not been
+// reviewed"). Ein Mensch, der das liest, hat genau eine Aufgabe: aufschreiben.
+const CONSEQUENCES = {
+  docExists: ['docReviewedWithin12Months', 'docExecutable'],
+};
+
+const suppressConsequences = (failed) => {
+  const suppressed = new Set();
+  for (const name of failed) {
+    for (const consequence of CONSEQUENCES[name] ?? []) suppressed.add(consequence);
+  }
+  return failed.filter((name) => !suppressed.has(name));
 };
 
 const para = (text, strong = false) => ({ kind: 'paragraph', text, strong });
@@ -174,10 +195,12 @@ export function buildHandoverPage({ process, breakdown, window, computedAt }) {
   });
 
   // --- Lücken und Massnahmen ------------------------------------------------
-  const failed = Object.entries(s.coverageChecks)
-    .filter(([, passed]) => !passed)
-    .map(([name]) => name)
-    .filter((name) => ACTIONS[name]);
+  const failed = suppressConsequences(
+    Object.entries(s.coverageChecks)
+      .filter(([, passed]) => !passed)
+      .map(([name]) => name)
+      .filter((name) => ACTIONS[name]),
+  );
 
   sections.push({
     heading: 'What is missing, and what to do about it',
