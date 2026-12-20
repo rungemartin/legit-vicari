@@ -2,17 +2,21 @@
 <!--
   Navigationssymbol fuer das jira:projectPage Modul (US-47).
 
-  Ein grosser Punkt, drei kleine: einer traegt den Prozess, die anderen nicht.
+  Dieselbe Form wie das Logo, einfarbig: ein Ring, bei dem ein Bogen den
+  Grossteil deckt.
 
-  Einfarbig und mit fester Farbe, nicht currentColor: Jira laedt das Symbol als
-  Bildressource, und ein Bild erbt keine Textfarbe. #758195 ist bewusst ein
-  Mittelton, damit es auf dem hellen und auf dem dunklen Seitenleistenhintergrund
-  ueber 3:1 liegt. Eine kraeftigere Markenfarbe wie das Amber des Chiclets faellt
-  auf Weiss unter 2:1 durch.
+  Der Kniff dabei: der dominante Bogen ist nicht nur anders gefaerbt, sondern
+  deutlich dicker als der Rest (3.2 gegen 1.4). Einfarbig traegt damit die
+  Strichstaerke die Aussage. Ohne das bliebe nur ein Ring mit einer Kerbe, und
+  genau daran waere die Variante in der Seitenleiste gescheitert.
+
+  Feste Farbe statt currentColor: Jira laedt das Symbol als Bildressource, und
+  ein Bild erbt keine Textfarbe. #758195 ist ein Mittelton und liegt auf hellem
+  wie dunklem Seitenleistenhintergrund ueber 3:1.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Knowledge risk">
-  <circle cx="8.5" cy="12" r="5" fill="#758195"/>
-  <circle cx="16.5" cy="7.2" r="2.1" fill="#758195"/>
-  <circle cx="18.6" cy="12.4" r="2.1" fill="#758195"/>
-  <circle cx="16.2" cy="17.4" r="2.1" fill="#758195"/>
+  <circle cx="12" cy="12" r="8" fill="none" stroke="#758195" stroke-width="3.2"
+          stroke-dasharray="41 9.27" transform="rotate(-90 12 12)"/>
+  <circle cx="12" cy="12" r="8" fill="none" stroke="#758195" stroke-width="1.4"
+          stroke-dasharray="6 44.27" stroke-dashoffset="-43" transform="rotate(-90 12 12)"/>
 </svg>
