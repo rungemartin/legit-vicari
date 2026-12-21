@@ -216,6 +216,7 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
       label: p.label,
       executions: p.executions,
       automationShare: p.automationShare,
+      automationHeldShare: p.automationHeldShare,
       docs: docResult.byProcessId[p.processId]?.docs ?? [],
       deputyNamed: said.deputyNamed === true,
       slaOrCompliance: said.slaOrCompliance === true,
@@ -248,8 +249,16 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
   // Abgelegt wird, was die Oberflaeche ohnehin zeichnet: je Prozess der
   // fertige Punkt oder die fertige Datenluecke. Damit liest der naechste
   // Seitenaufruf das Ergebnis, statt es neu zu rechnen (US-27).
+  // Die gehaltene Automationszeit an den Punkt haengen.
+  //
+  // Nicht ueber `ProcessInput`: dieser Vertrag braucht nach den Projektregeln
+  // ein eigenes Ticket, und er ist die Grundlage von allem anderen. Die Zahl
+  // gehoert zur Darstellung, nicht zur Bewertung, also reist sie neben dem
+  // Punkt und nicht in der Eingabe.
+  const heldById = new Map(processes.map((p) => [p.processId, p.automationHeldShare]));
+
   const scored = [
-    ...built.points.map((point) => ({
+    ...built.points.map((raw) => ({ ...raw, automationHeldShare: heldById.get(raw.processId) ?? 0 })).map((point) => ({
       processId: point.processId,
       label: point.label,
       score: point.score ?? null,

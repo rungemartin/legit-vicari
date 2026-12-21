@@ -257,6 +257,7 @@ export async function fetchProcessInputs({
       label: group.label,
       executions: derived.executions,
       automationShare: derived.automationShare,
+      automationHeldShare: derived.automationHeldShare,
       openIssueIds: derived.openIssueIds,
       skipped: derived.skipped,
       // Nach dem Nachladen darf hier nichts mehr offen sein. Steht hier

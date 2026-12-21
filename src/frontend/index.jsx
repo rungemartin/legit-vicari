@@ -617,11 +617,11 @@ const App = () => {
                   Prozess wie eine perfekte Abhaengigkeit von einer Person
                   aus. Dass niemand im Team versteht, was die Automation tut,
                   ist ein eigenes Risiko und gehoert sichtbar gemacht. */}
-              {point.automationShare > 0 && (
+              {(point.automationHeldShare ?? point.automationShare) > 0 && (
                 <Tooltip
-                  content={`${asShare(point.automationShare)} of the executions were handled by app or agent accounts. They are not counted as people: otherwise an automated process would look like a perfect single person dependency. Whether anybody still understands the automation is a risk of its own.`}
+                  content={`${asShare(point.automationHeldShare ?? point.automationShare)} of the handling time belonged to app or agent accounts. They are not counted as people: otherwise an automated process would look like a perfect single person dependency. Whether anybody still understands the automation is a risk of its own.`}
                 >
-                  <Lozenge appearance="inprogress">{`Automated ${asShare(point.automationShare)}`}</Lozenge>
+                  <Lozenge appearance="inprogress">{`Automated ${asShare(point.automationHeldShare ?? point.automationShare)}`}</Lozenge>
                 </Tooltip>
               )}
             </Inline>

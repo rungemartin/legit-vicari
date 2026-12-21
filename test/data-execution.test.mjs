@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeAutomationShare,
+  computeAutomationHeldShare,
   deriveExecution,
   deriveRequestTypeExecutions,
   isChangelogTruncated,
@@ -389,4 +390,38 @@ test('Eingabeobjekte werden nicht verändert', () => {
   deriveExecution(raw, log, WINDOW, OPTIONS);
   assert.deepEqual(raw, rawCopy);
   assert.deepEqual(log, logCopy);
+});
+
+test('Gehaltene Automationszeit zaehlt, auch wenn ein Mensch abschliesst', () => {
+  // Der Fall aus Martins Instanz: ein Agent haelt den Vorgang, ein Mensch
+  // setzt ihn auf Erledigt. `automationShare` ist dann null, weil es den
+  // Abschluss misst. Genau die Lesart, die dieses Produkt der Assignee-Sicht
+  // vorwirft, und deshalb gibt es die zweite Zahl.
+  assert.equal(typeof computeAutomationHeldShare, 'function');
+  const window = { from: '2026-01-01T00:00:00.000Z', to: '2026-12-01T00:00:00.000Z' };
+
+  const derivation = {
+    open: false,
+    resolvedByApp: false,
+    appHeldMs: 3 * 3600e3,
+    heldMs: 4 * 3600e3,
+    execution: { resolvedAt: '2026-06-01T00:00:00.000Z' },
+  };
+  assert.equal(computeAutomationHeldShare([derivation], window), 0.75);
+  assert.equal(computeAutomationShare([derivation], window), 0);
+});
+
+test('Ohne zugeordnete Haltezeit ist die gehaltene Automationszeit null', () => {
+  // Null heisst hier "nichts gemessen", nicht "keine Automation". Die
+  // Oberflaeche zeigt die Marke dann nicht an, statt eine Null zu behaupten.
+  const window = { from: '2026-01-01T00:00:00.000Z', to: '2026-12-01T00:00:00.000Z' };
+  const derivation = {
+    open: false,
+    resolvedByApp: true,
+    appHeldMs: 0,
+    heldMs: 0,
+    execution: { resolvedAt: '2026-06-01T00:00:00.000Z' },
+  };
+  assert.equal(computeAutomationHeldShare([derivation], window), 0);
+  assert.equal(computeAutomationShare([derivation], window), 1);
 });

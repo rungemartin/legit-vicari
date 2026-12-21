@@ -374,6 +374,29 @@ export function deriveExecution(issue, changelog, window, options = {}) {
   }));
   const assignments = mergeAdjacent(intervals);
 
+  // Wie viel Laufzeit hielt ein App-Account?
+  //
+  // `resolvedByApp` allein genuegt nicht: es misst, wer den Wechsel nach
+  // Erledigt ausgeloest hat, also genau die Lesart, die dieses Produkt der
+  // Assignee-Sicht vorwirft. Ein Agent kann die Arbeit halten, waehrend ein
+  // Mensch abschliesst, und dann waere die Automation unsichtbar.
+  //
+  // Gerechnet wird auf den Rohintervallen, vor dem Herausfiltern der
+  // App-Accounts: danach sind sie nicht mehr da.
+  let appHeldMs = 0;
+  let heldMs = 0;
+  for (const interval of rawIntervals(
+    assigneeChanges,
+    fields.assignee?.accountId ?? null,
+    createdMs,
+    endMs,
+  )) {
+    const span = Math.max(0, interval.to - interval.from);
+    if (interval.holder == null) continue;
+    heldMs += span;
+    if (accounts.isApp(interval.holder)) appHeldMs += span;
+  }
+
   // Alle Menschen, die bis zum Laufzeitende etwas am Vorgang geändert haben,
   // in der Reihenfolge ihres ersten Auftretens. App-Accounts fallen heraus.
   // JSM-Kunden ebenso: Sie sind Anfragende, keine Ausführenden, und würden
@@ -395,6 +418,8 @@ export function deriveExecution(issue, changelog, window, options = {}) {
     open,
     resolvedAtSource: end.source,
     resolvedByApp: !open && typeof resolverId === 'string' && accounts.isApp(resolverId),
+    appHeldMs,
+    heldMs,
     execution: {
       id: String(issue.key ?? issue.id),
       createdAt: toIso(createdMs),
@@ -416,6 +441,40 @@ export function deriveExecution(issue, changelog, window, options = {}) {
 // Demo-Datensatz bei einem Prozess ohne Ausführungen.
 //
 // Eingabe sind die Ergebnisse von deriveExecution.
+/**
+ * Der Anteil der Haltezeit, den App-Accounts hielten.
+ *
+ * Neben `computeAutomationShare` und nicht an seiner Stelle. Die beiden messen
+ * verschiedene Dinge, und das Abnahmekriterium aus US-24 definiert
+ * `automationShare` als Anteil der **app-geloesten** Ausfuehrungen. Das bleibt
+ * so, auch wenn die andere Zahl die bessere ist: ein Abnahmekriterium
+ * stillschweigend umzudeuten, weil die neue Lesart besser gefaellt, ist genau
+ * die Sorte Verschiebung, die niemand spaeter nachvollziehen kann.
+ *
+ * Diese Groesse beantwortet die andere Frage: wie viel Arbeit hielt die
+ * Automation? Ein Agent kann einen Vorgang die ganze Zeit halten, waehrend ein
+ * Mensch ihn abschliesst. Dann ist die app-geloeste Quote null, obwohl die
+ * Maschine die Arbeit gemacht hat. Die Oberflaeche zeigt deshalb diese Zahl:
+ * es ist dieselbe Groesse, mit der das Produkt auch die Konzentration misst,
+ * naemlich gehaltene Zeit und nicht der Abschluss.
+ *
+ * Null heisst "nichts gemessen" und nicht "keine Automation".
+ */
+export function computeAutomationHeldShare(derivations, window) {
+  const from = parseJiraTimestamp(window.from);
+  const to = parseJiraTimestamp(window.to);
+  let appHeld = 0;
+  let held = 0;
+  for (const derivation of derivations) {
+    if (derivation.execution === null || derivation.open) continue;
+    const resolvedMs = Date.parse(derivation.execution.resolvedAt);
+    if (resolvedMs < from || resolvedMs > to) continue;
+    appHeld += derivation.appHeldMs ?? 0;
+    held += derivation.heldMs ?? 0;
+  }
+  return held === 0 ? 0 : appHeld / held;
+}
+
 export function computeAutomationShare(derivations, window) {
   const from = parseJiraTimestamp(window.from);
   const to = parseJiraTimestamp(window.to);
@@ -459,6 +518,7 @@ export function deriveRequestTypeExecutions(items, window, options = {}) {
   return {
     executions: derivations.filter((d) => d.execution !== null).map((d) => d.execution),
     automationShare: computeAutomationShare(derivations, window),
+    automationHeldShare: computeAutomationHeldShare(derivations, window),
     truncatedIssueIds: derivations.filter((d) => d.changelogTruncated).map((d) => d.id),
     openIssueIds: derivations.filter((d) => d.execution !== null && d.open).map((d) => d.id),
     skipped: derivations.filter((d) => d.skipped !== null).map((d) => ({ id: d.id, reason: d.skipped })),
