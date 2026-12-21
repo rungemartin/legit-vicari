@@ -596,9 +596,9 @@ const App = () => {
           <SectionMessage appearance="information" title="Demo data">
             <Stack space="space.150">
               <Text>
-                Only demo data in this version. Vicari requests no Atlassian permissions at all, so
-                it cannot read your Jira or Confluence. The scoring would not change: only where
-                the numbers come from.
+                Only demo data in this version. Vicari does not read your Jira or Confluence:
+                it asks for no Jira scope at all. The scoring would not change with live data:
+                only where the numbers come from.
               </Text>
               <Inline space="space.100" alignBlock="center">
                 <Toggle id="data-source" isChecked={false} isDisabled />
