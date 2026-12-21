@@ -70,3 +70,54 @@ export function scoreFormula({ criticality, concentration, coverage, score }) {
     `= ${score.toFixed(2)}`
   );
 }
+
+// Die Verteilung als Satz, nicht als Liste von Zahlen (US-23).
+//
+// Das Ticket verlangt die anonymisierte Form: "eine Person trägt 80 Prozent
+// der Bearbeitungszeit, zwei weitere teilen sich den Rest". Eine Tabelle mit
+// Zeilen pro Person wäre die Personenbewertung, die das Produkt vermeidet,
+// auch ohne Namen: sie lädt dazu ein, die Zeilen zuzuordnen.
+//
+// `effectiveContributors` ist 1/HHI und sagt, wie viele Personen den Prozess
+// faktisch tragen. 1,0 heisst eine, 2,4 heisst gut zwei. Als Zahl allein ist
+// das kryptisch, im Satz trägt es.
+export function contributorSentence({ shareDistribution, effectiveContributors }) {
+  const shares = shareDistribution ?? [];
+  if (shares.length === 0) return 'No person could be attributed any of the handling time.';
+
+  const top = Math.round(shares[0] * 100);
+  const others = shares.length - 1;
+
+  // Bei genau 1,0 der Satz statt der Zahl: "Effectively 1.0 people carry this
+  // process" liest sich wie ein Ausgabefehler, und die Aussage ist gerade dann
+  // am wichtigsten, wenn sie eins lautet.
+  const effective =
+    effectiveContributors.toFixed(1) === '1.0'
+      ? 'Effectively one person carries this process.'
+      : `Effectively ${effectiveContributors.toFixed(1)} people carry this process.`;
+
+  if (others === 0) {
+    return `One person holds all of the attributed handling time. ${effective}`;
+  }
+
+  const rest = Math.round((1 - shares[0]) * 100);
+  const tail =
+    others === 1
+      ? `one other holds the remaining ${rest}%`
+      : `${others} others share the remaining ${rest}%`;
+  return `One person holds ${top}% of the handling time; ${tail}. ${effective}`;
+}
+
+// Woher die Konzentrationszahl stammt. Ohne diesen Satz liest ein Nutzer jede
+// Zahl als Messung der Haltezeit, auch die, die aus dem Changelog ersatzweise
+// gerechnet wurde.
+// Alle drei Fassungen muessen in den Satz "This reading is ..." passen. Die
+// erste Fassung von changelogActors begann mit "the assignee field was not
+// maintained", und auf dem Bildschirm stand dann "This reading is the assignee
+// field was not maintained, so ...".
+export const BASIS_WORDING = {
+  holderTime: 'measured from how long each person held the work item',
+  changelogActors:
+    'computed from who appears in the changelog, because the assignee field was not maintained',
+  none: 'not available: no basis was found to compute it',
+};

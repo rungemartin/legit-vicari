@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Box,
+  Button,
   DynamicTable,
   Heading,
   Image,
@@ -27,7 +28,10 @@ import ForgeReconciler, {
   Modal,
   ModalBody,
   ModalFooter,
+  ModalHeader,
+  ModalTitle,
   ModalTransition,
+  Pressable,
   SectionMessage,
   Spinner,
   Stack,
@@ -51,9 +55,16 @@ import {
   CHECKS_WIDTH,
   CHECKS_HEIGHT,
   readingsDisagree,
+  CHECK_ORDER,
+  CHECK_WORDING,
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
-import { dangerHeadline, scoreFormula } from './scoreText.js';
+import {
+  dangerHeadline,
+  scoreFormula,
+  contributorSentence,
+  BASIS_WORDING,
+} from './scoreText.js';
 
 // Luft unter dem letzten Absatz.
 //
@@ -119,6 +130,26 @@ const proseWidth = xcss({ maxWidth: `${MATRIX_WIDTH}px` });
 // grossen Schirm standen Prozessname und Ausfuehrungen so weit auseinander,
 // dass das Auge die Zeile verliert, und die Flaeche schwamm in weissem Raum.
 const pageWidth = xcss({ maxWidth: '1200px' });
+
+// Ein zurueckhaltender Rahmen um jede Tabelle.
+//
+// Die Design-Regeln verlangen fuer Tabellen einen abgerundeten aeusseren
+// Rahmen und sagen ausdruecklich, dass die blosse Wahl einer
+// Standardkomponente das nicht erfuellt. Ohne ihn schwimmen Kopfzeile und
+// Zeilen frei auf der Seite und wirken wie eine Voreinstellung, die niemand
+// angefasst hat.
+//
+// `overflow: hidden` ist noetig, damit die Ecken der Tabelle vom Radius
+// beschnitten werden; sonst steht die Kopfzeile ueber die Rundung hinaus.
+// Zeilentrenner fehlen weiterhin: `DynamicTable` hat keine Eigenschaft dafuer,
+// und der Abstand in den Zellen traegt die Trennung stattdessen.
+const tableFrame = xcss({
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border',
+  borderRadius: 'radius.xlarge',
+  overflow: 'hidden',
+});
 
 // Breite **und** Hoehe. Die Breite nimmt dem Bild den Platz zum Zentrieren,
 // die Hoehe nimmt dem Kasten seine eigene Zeilenhoehe: ohne sie zog er die
@@ -199,6 +230,9 @@ const HandoverBlock = ({ block }) => {
 const App = () => {
   const [matrix, setMatrix] = useState(null);
   const [error, setError] = useState(null);
+  // Welcher Prozess seine Detailansicht offen hat. Kein Resolver-Aufruf
+  // noetig: alle Signale liegen bereits im Punkt, der die Zeile zeichnet.
+  const [detail, setDetail] = useState(null);
   const [handover, setHandover] = useState(null);
   const [handoverLoading, setHandoverLoading] = useState(false);
   const [handoverError, setHandoverError] = useState(null);
@@ -285,7 +319,18 @@ const App = () => {
         content: (
           <Box xcss={cellPad}>
           <Stack space="space.050">
-            <Text weight="bold">{point.label}</Text>
+            {/* Der Name ist der Knopf. `DynamicTable` kennt keinen Klick auf
+                die ganze Zeile, nachgeschlagen in der Komponentenreferenz: es
+                gibt onSetPage und onRankStart, aber nichts fuer eine Zeile.
+                `Pressable` ist das Mittel der Wahl, und der Name ist das, was
+                ein Leser ohnehin ansieht, wenn er mehr wissen will. */}
+            <Pressable
+              onClick={() => setDetail(point)}
+              padding="space.0"
+              backgroundColor="color.background.neutral.subtle"
+            >
+              <Text weight="bold" color="color.link">{point.label}</Text>
+            </Pressable>
             <Inline space="space.050" alignBlock="center">
               {/* Datenqualität steht an der Zeile, nicht in einer Fussnote. Ein
                   Wert, der auf dünner Grundlage steht, muss das dort sagen, wo
@@ -407,52 +452,46 @@ const App = () => {
           Punkte einfaerbt, damit Satz und Bild nicht auseinanderlaufen. */}
       <Heading size="medium">{dangerHeadline(matrix.points)}</Heading>
 
-      {/* Kennzeichen und Zeile in **einem** Textfluss, nicht in einem Inline mit
-          zwei Kindern. Text nimmt Lozenge laut Dokumentation inline auf, und
-          damit beginnt die Zeile exakt dort, wo die Ueberschrift darueber
-          beginnt. Der Tooltip ist hier weg: er setzt ein eigenes Element um
-          sein Kind, und dessen Polsterung hat die ganze Zeile eingerueckt.
-          Was er sagte, steht seit heute in der Legende unter der Flaeche. */}
-      <Text color="color.text.subtle">
-        {matrix.source === 'demo' && <Lozenge appearance="new">Demo data</Lozenge>}{' '}
-        {/* Das Fenster bleibt stehen, nur kuerzer. Ueber welchen Zeitraum
-            gemessen wurde, gehoert neben jede Messung, und zwoelf Monate sind
-            eine Aussage ueber das Modell: kuerzer wuerde seltene Prozesse gar
-            nicht erst sehen. Das Anfangsdatum ergibt sich daraus. */}
-        12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
-        {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
-        {asDate(matrix.computedAt)}
-      </Text>
+      {/* Alles zur Datenquelle in einer Info-Box statt in drei losen Bloecken.
+          Die Design-Regeln verlangen, Beispieldaten klar zu kennzeichnen, ohne
+          die Oberflaeche mit Entwicklernotizen zu fuellen. Vorher standen
+          Kennzeichen, Messfenster, Schalter und Begruendung untereinander und
+          sahen aus wie vier Gedanken; es ist einer.
 
-      {/* US-28: der Platz fuer den Umschalter zwischen Demo- und Live-Daten.
-          Sichtbar und bewusst abgeschaltet.
+          `information` und nicht `warning`: dass hier Demodaten stehen, ist
+          eine Eigenschaft dieser Fassung, kein Fehler und nichts, was der
+          Leser beheben muesste.
 
-          Ein toter Schalter mit der Aufschrift "Live" waere fuer sich genommen
-          eine Behauptung ueber eine Faehigkeit, die die App nicht hat, und
-          damit genau die Sorte Aussage, die aus README, PRIVACY und der
-          Projektbeschreibung entfernt wurde. Was ihn traegt, ist die Zeile
-          darunter: der Grund, warum Live aus ist, ist derselbe, aus dem die
-          Datenschutzaussage ueberhaupt gilt. Die App fragt keine Berechtigung
-          an, also kann sie nichts lesen. So argumentiert der Schalter fuer den
-          staerksten Punkt der App statt gegen ihn.
+          Reihenfolge nach Wichtigkeit. Zuerst der Satz, der die Lage erklaert
+          und zugleich das staerkste Argument der App traegt: keine
+          Berechtigungen, also kein Zugriff. Dann der Schalter als sichtbarer
+          Beleg dafuer (US-28). Zuletzt das Messfenster, das nur beschreibt,
+          was man sieht.
 
-          Der Satz zur Rechenfunktion stammt aus US-28 selbst: sie bleibt in
-          beiden Faellen dieselbe, nur die Quelle wechselt. Das ist der
-          architektonisch interessante Teil und der Grund, warum der Platz hier
-          ueberhaupt vorgesehen wird. */}
-      <Box xcss={proseWidth}>
-        <Stack space="space.050">
-          <Inline space="space.100" alignBlock="center">
-            <Toggle id="data-source" isChecked={false} isDisabled />
-            <Label labelFor="data-source">Live mode</Label>
-          </Inline>
-          <Text color="color.text.subtle">
-            Only demo data in this version. Vicari requests no Atlassian permissions at all, so it
-            cannot read your Jira or Confluence. The scoring would not change: only where the
-            numbers come from.
-          </Text>
-        </Stack>
-      </Box>
+          Die Box erscheint nur bei Demodaten. Mit Live-Daten gaebe es nichts
+          zu kennzeichnen, und der Schalter waere dann bedienbar. */}
+      {matrix.source === 'demo' && (
+        <Box xcss={proseWidth}>
+          <SectionMessage appearance="information" title="Demo data">
+            <Stack space="space.150">
+              <Text>
+                Only demo data in this version. Vicari requests no Atlassian permissions at all, so
+                it cannot read your Jira or Confluence. The scoring would not change: only where
+                the numbers come from.
+              </Text>
+              <Inline space="space.100" alignBlock="center">
+                <Toggle id="data-source" isChecked={false} isDisabled />
+                <Label labelFor="data-source">Live mode</Label>
+              </Inline>
+              <Text color="color.text.subtle">
+                12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
+                {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
+                {asDate(matrix.computedAt)}
+              </Text>
+            </Stack>
+          </SectionMessage>
+        </Box>
+      )}
 
       <Box xcss={proseWidth}>
         <Text color="color.text.subtle">
@@ -507,13 +546,23 @@ const App = () => {
         </Text>
       </Box>
 
+      {/* Die Ueberschrift steht ueber dem Rahmen, nicht als `caption` darin.
+          Mit Rahmen sah die caption wie ein Titel innerhalb der Tabelle aus,
+          waehrend "Not scored" darunter seine Ueberschrift ausserhalb traegt:
+          zwei gleichrangige Listen, zwei verschiedene Bauweisen. `label`
+          ersetzt die caption fuer Screenreader, so verlangt es die
+          Komponente. */}
+      <Heading size="medium">Service processes by knowledge risk, highest first</Heading>
+
+      <Box xcss={tableFrame}>
       <DynamicTable
         head={head}
         rows={rows}
-        caption="Service processes by knowledge risk, highest first"
+        label="Service processes by knowledge risk, highest first"
         isFixedSize
         emptyView={<Text>No process in this window could be scored.</Text>}
       />
+      </Box>
 
       {/* Warum in der Rangliste keine Namen stehen. Die Uebergabeseite sagt
           es, die Tabelle sagte es nicht, und eine Spalte "Top person" ohne
@@ -552,6 +601,101 @@ const App = () => {
           )}
         </Stack>
       )}
+
+      {/* Die Detailansicht (US-23).
+          Zeigt, warum der Wert so hoch ist, und zwar nur aus Zahlen, die
+          bereits im Punkt stecken. Die Oberflaeche rechnet nichts nach: das
+          ist eine Abnahmebedingung des Tickets und zugleich der Grund, warum
+          hier kein Resolver-Aufruf steht. */}
+      <ModalTransition>
+        {detail && (
+          <Modal onClose={() => setDetail(null)} width="medium" shouldScrollInViewport>
+            <ModalHeader>
+              <ModalTitle>{detail.label}</ModalTitle>
+            </ModalHeader>
+            <ModalBody>
+              <Stack space="space.300">
+                <Stack space="space.100">
+                  <Heading size="small">How the score is built</Heading>
+                  {/* Die Rechnung im Klartext. Ohne sie ist 0.78 ein Orakel. */}
+                  <Text>{scoreFormula(detail)}</Text>
+                  <Text color="color.text.subtle">
+                    Criticality combines three weighted factors: volume at 30%, a compliance
+                    flag at 30%, and impact if the process fails at 40%. Volume counts
+                    logarithmically and deliberately low, because one-person dependencies sit in
+                    the low-volume processes. Concentration is the share held by the top person,
+                    and the unprotected share is what the five safety checks leave open. A process
+                    can be critical and still score low, if it is protected.
+                  </Text>
+                </Stack>
+
+                <Stack space="space.100">
+                  <Heading size="small">Who carries it</Heading>
+                  <Text>{contributorSentence(detail)}</Text>
+                  {/* Die Gegenueberstellung, die das Produkt traegt. */}
+                  <Text>
+                    {detail.everAssigned
+                      ? `By handling time: ${asShare(detail.concentration)}. By assignee: ${asShare(detail.assigneeTopPersonShare)}.`
+                      : `By handling time: ${asShare(detail.concentration)}. No work item in this process was ever assigned, so there is no assignee reading to compare.`}
+                  </Text>
+                  <Text color="color.text.subtle">
+                    This reading is {BASIS_WORDING[detail.concentrationBasis]}.
+                  </Text>
+                </Stack>
+
+                <Stack space="space.100">
+                  <Heading size="small">The five safety checks</Heading>
+                  {/* Erfuellte und nicht erfuellte gleich sichtbar, so
+                      verlangt es das Ticket. Darum beide Listen, nicht nur
+                      die fehlenden. */}
+                  <List type="unordered">
+                    {CHECK_ORDER.map((name) => (
+                      <ListItem key={name}>
+                        <Text>
+                          <Lozenge appearance={detail.coverageChecks?.[name] ? 'success' : 'removed'}>
+                            {detail.coverageChecks?.[name] ? 'met' : 'not met'}
+                          </Lozenge>{' '}
+                          {CHECK_WORDING[name]}
+                        </Text>
+                      </ListItem>
+                    ))}
+                  </List>
+                </Stack>
+
+                <Stack space="space.100">
+                  <Heading size="small">What this number rests on</Heading>
+                  <Text color="color.text.subtle">
+                    {detail.executionCount} executions in the window
+                    {detail.rareProcess ? ', which counts as rare: four or fewer' : ''}.{' '}
+                    {asShare(detail.holderTimeCoverage)} of the total runtime could be attributed
+                    to a person.
+                  </Text>
+                  {detail.automationShare > 0 && (
+                    <Text color="color.text.subtle">
+                      {asShare(detail.automationShare)} of the work was done by automation. A
+                      mostly automated process is not a one-person dependency, but it is not an
+                      understood process either.
+                    </Text>
+                  )}
+                  {detail.degraded && (
+                    <SectionMessage appearance="warning" title="Thin data">
+                      <Text>
+                        Less than a quarter of the handling time could be attributed to a person.
+                        Read this row as an indication, not a measurement.
+                      </Text>
+                    </SectionMessage>
+                  )}
+                </Stack>
+              </Stack>
+            </ModalBody>
+            <ModalFooter>
+              <Button appearance="subtle" onClick={() => setDetail(null)}>
+                Close
+              </Button>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
 
       <ModalTransition>
         {handover && (
@@ -597,6 +741,7 @@ const App = () => {
               Eine andere Form haette diesen Block wie eine Fussnote aussehen
               lassen, und genau das ist er nicht: es sind Prozesse, ueber die
               nichts bekannt ist, und das ist eine eigene Aussage. */}
+          <Box xcss={tableFrame}>
           <DynamicTable
             head={{
               cells: [
@@ -651,6 +796,7 @@ const App = () => {
               };
             })}
           />
+          </Box>
         </Stack>
       )}
 
