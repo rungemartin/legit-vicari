@@ -281,9 +281,17 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
 // US-27: ein veralteter Wert, der nicht als veraltet erkennbar ist, wirkt wie
 // ein falscher Wert. Deshalb reist der Zeitpunkt der Berechnung mit, und die
 // Oberfläche bekommt ihn in Worten statt als rohen Zeitstempel.
+// Gibt immer ein Objekt zurueck, nie null, und sagt mit `hasRun`, ob ein Lauf
+// darin steckt.
+//
+// Der Grund ist eine Eigenheit der Bridge: ein `null` aus dem Resolver kommt
+// in der Oberflaeche als leeres Objekt an. Ein `if (run)` darauf ist wahr, die
+// Seite schaltet auf einen Lauf um, den es nicht gibt, und stirbt beim ersten
+// Zugriff auf `points`. Das hat einen halben Vormittag gekostet. Wahrheitswert
+// taugt hier nicht als Pruefung, ein benanntes Feld schon.
 resolver.define('getStoredRun', async () => {
   const run = await loadRun(createResultStorage());
-  if (!run) return null;
+  if (!run) return { hasRun: false };
 
   // Zurueck in die Form, die die Seite ohnehin zeichnet. Dieselben Felder wie
   // bei getRiskMatrix, damit die Oberflaeche einen Codepfad hat und nicht
@@ -296,6 +304,7 @@ resolver.define('getStoredRun', async () => {
   }
 
   return {
+    hasRun: true,
     source: 'live',
     projectKey: run.projectKey,
     window: run.window,

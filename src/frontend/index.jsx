@@ -437,7 +437,9 @@ const App = () => {
     }
     invoke('getStoredRun')
       .then((run) => {
-        if (run) {
+        // Nicht `if (run)`: die Bridge liefert fuer ein `null` aus dem
+        // Resolver ein leeres Objekt, und das ist wahr.
+        if (run?.hasRun) {
           setLiveMatrix(run);
           setMatrix(run);
         }
@@ -457,8 +459,10 @@ const App = () => {
     invoke('recomputeFromLive', { projectKey, kbSpaceId: kbSpace?.value ?? null })
       .then(() => invoke('getStoredRun'))
       .then((run) => {
-        setLiveMatrix(run);
-        if (run) setMatrix(run);
+        if (run?.hasRun) {
+          setLiveMatrix(run);
+          setMatrix(run);
+        }
       })
       .catch((cause) => setLiveError({ detail: errorDetail(cause) }))
       .finally(() => setRecomputing(false));
@@ -751,21 +755,42 @@ const App = () => {
           umgangen: die funktionierende Auswahl im Uebergabedialog steht im
           Fuss eines Modals und traegt `shouldWrap`, diese nicht. Das gehoert
           nach dem Hackathon auseinandergenommen, nicht jetzt. */}
+      {/* Die Bereichsauswahl ist zurueck, im selben Aufbau wie im
+          Uebergabedialog, der seit heute frueh haelt: Inline mit
+          `shouldWrap`, der Select in einem Kasten fester Breite. Sie war nie
+          die Ursache des Absturzes, sie stand nur hinter ihm. */}
       {liveChecked && liveLookupDone && (
         <Box xcss={proseWidth}>
-          <Stack space="space.150">
-            <LoadingButton
-              appearance="primary"
-              isLoading={recomputing}
-              isDisabled={projectKey === null}
-              onClick={recompute}
-            >
-              {liveMatrix ? 'Read this instance again' : 'Read this instance'}
-            </LoadingButton>
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center" shouldWrap>
+              <Box xcss={spacePicker}>
+                <Select
+                  appearance="default"
+                  spacing="compact"
+                  placeholder={spaces === null ? 'Loading spaces…' : 'Knowledge base space'}
+                  isLoading={spaces === null}
+                  isDisabled={recomputing}
+                  options={(spaces ?? []).map((sp) => ({
+                    label: `${sp.name} (${sp.key})`,
+                    value: sp.id,
+                  }))}
+                  value={kbSpace}
+                  onChange={setKbSpace}
+                />
+              </Box>
+              <LoadingButton
+                appearance="primary"
+                isLoading={recomputing}
+                isDisabled={projectKey === null}
+                onClick={recompute}
+              >
+                {liveMatrix ? 'Read this instance again' : 'Read this instance'}
+              </LoadingButton>
+            </Inline>
             <Text color="color.text.subtle">
-              Reads the last twelve months of this project from Jira and scores it. Documentation
-              is not searched in this version, so the coverage axis stays empty. That is different
-              from finding no documentation.
+              {kbSpace
+                ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
+                : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
             </Text>
           </Stack>
         </Box>
