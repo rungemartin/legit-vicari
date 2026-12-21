@@ -758,6 +758,60 @@ const App = () => {
               <Button onClick={() => setShowSelect(true)}>3 render Select</Button>
               <Button onClick={() => setShowLoadingButton(true)}>4 render LoadingButton</Button>
               <Button onClick={() => setShowSectionMessage(true)}>5 render SectionMessage</Button>
+              <Button
+                onClick={() =>
+                  invoke('getStoredRun')
+                    .then((r) =>
+                      note(
+                        '6',
+                        r === null
+                          ? 'no run'
+                          : `points ${r.points?.length}, gaps ${r.dataGaps?.length}, counts ${JSON.stringify(r.counts)}, window ${JSON.stringify(r.window)}, computedAt ${r.computedAt}, coverageHasDataBasis ${r.coverageHasDataBasis}`,
+                      ),
+                    )
+                    .catch((e) => note('6', `failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                6 run summary
+              </Button>
+              <Button
+                onClick={() =>
+                  invoke('getStoredRun')
+                    .then((r) =>
+                      note(
+                        '7',
+                        r === null
+                          ? 'no run'
+                          : `first point keys: ${Object.keys(r.points?.[0] ?? {}).join(' ')} | first gap keys: ${Object.keys(r.dataGaps?.[0] ?? {}).join(' ')} | gap reasons: ${(r.dataGaps ?? []).map((g) => g.reason).join(',')}`,
+                      ),
+                    )
+                    .catch((e) => note('7', `failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                7 run shape
+              </Button>
+              {/* Der Knopf, der kracht. Zuletzt klicken. */}
+              <Button
+                appearance="warning"
+                onClick={() =>
+                  invoke('getStoredRun')
+                    .then((r) => {
+                      if (r) setMatrix(r);
+                    })
+                    .catch((e) => note('8', `failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                8 apply run to page
+              </Button>
+              <Button
+                onClick={() =>
+                  invoke('clearStoredRun')
+                    .then((r) => note('9', `cleared ${JSON.stringify(r)}`))
+                    .catch((e) => note('9', `failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                9 clear stored run
+              </Button>
             </Inline>
 
             {Object.keys(diag).sort().map((k) => (
