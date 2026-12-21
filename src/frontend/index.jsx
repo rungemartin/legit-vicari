@@ -14,6 +14,7 @@
 // englisch auftritt. Kommentare bleiben deutsch wie im übrigen Code.
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
+  useTheme,
   Box,
   Button,
   DynamicTable,
@@ -239,6 +240,20 @@ const App = () => {
   // Knopf, der ins Leere fuehrt, ist schlechter als keiner: er behauptet eine
   // Faehigkeit, die diese Instanz nicht hat. `null` heisst "noch nicht
   // gefragt", und solange steht nichts da.
+  // Das Thema von Jira, nicht vom Betriebssystem.
+  //
+  // Die Matrix und die kleinen Marken sind Bilder und erben keine
+  // Themefarben: sie tragen ihre Farben selbst. Ohne diese Zeile stand die
+  // Matrix als weisser Block auf einer dunklen Seite, die Rangnummern waren
+  // fast unsichtbar, und der Balkenhintergrund war heller als der Balken.
+  //
+  // `useTheme` meldet sich auch wieder, wenn jemand das Thema umschaltet,
+  // waehrend die Seite offen ist. Solange die Antwort fehlt, gilt hell: das
+  // ist Jiras Voreinstellung, und ein kurzes Aufblitzen in die falsche
+  // Richtung faellt bei hell weniger auf als bei dunkel.
+  const theme = useTheme();
+  const dark = theme?.colorMode === 'dark';
+
   const [rovoEnabled, setRovoEnabled] = useState(null);
   const [handover, setHandover] = useState(null);
   const [handoverLoading, setHandoverLoading] = useState(false);
@@ -323,7 +338,7 @@ const App = () => {
         content: (
           <Box xcss={cellPad}>
             <Image
-              src={rowMarkerDataUri(point, index + 1)}
+              src={rowMarkerDataUri(point, index + 1, dark)}
               alt={`Point ${index + 1} in the matrix above`}
               width={MARKER_WIDTH}
             />
@@ -413,7 +428,7 @@ const App = () => {
               <Text weight="bold">{asShare(point.concentration)}</Text>
               <Box xcss={barFrame}>
                 <Image
-                  src={concentrationBarDataUri(point)}
+                  src={concentrationBarDataUri(point, dark)}
                   alt={`${asShare(point.concentration)} of the handling time, against ${
                     point.everAssigned ? asShare(point.assigneeTopPersonShare) : 'no'
                   } by assignee`}
@@ -442,7 +457,7 @@ const App = () => {
             <Tooltip content={checksWording(point.coverageChecks)}>
               <Box xcss={checksFrame}>
                 <Image
-                  src={coverageChecksDataUri(point.coverageChecks)}
+                  src={coverageChecksDataUri(point.coverageChecks, dark)}
                   alt={checksWording(point.coverageChecks)}
                   width={CHECKS_WIDTH}
                 />
@@ -540,7 +555,7 @@ const App = () => {
           allein das Bild, damit die Tabelle ihre volle Breite behaelt. */}
       <Box xcss={matrixFrame}>
         <Image
-          src={matrixDataUri(matrix)}
+          src={matrixDataUri(matrix, dark)}
           alt="Risk matrix: concentration on the horizontal axis, coverage on the vertical. The dangerous quadrant is bottom right: one person, no safety net. Point size is criticality, hollow points stand on thin data. Each point carries its rank, and the same point is repeated beside its row in the table below."
           width={MATRIX_WIDTH}
         />
@@ -801,7 +816,7 @@ const App = () => {
                     content: (
                       <Box xcss={cellPad}>
                         <Image
-                          src={gapMarkerDataUri(rank)}
+                          src={gapMarkerDataUri(rank, dark)}
                           alt={`Row ${rank}, no point in the matrix`}
                           width={MARKER_WIDTH}
                         />

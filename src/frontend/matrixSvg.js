@@ -33,23 +33,61 @@ const PAD = { top: 28, right: 34, bottom: 62, left: 76 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
-// Atlassian-nahe Farben, fest verdrahtet. Ein SVG als Bild erbt keine
-// Themefarben, also sieht es im Dark Mode falsch aus. Fuer das Demo-Video ist
-// das hinnehmbar, fuer die Marketplace-Version nicht: dann braucht es zwei
-// Fassungen oder doch den Frame.
-const INK = '#172B4D';
-// Grau fuer das Kreuz der nicht bewerteten Zeilen: sichtbar, aber ohne die
-// Dringlichkeit der farbigen Punkte. Hier gibt es nichts zu alarmieren.
-const GAP_MARK = '#8590A2';
-// Erfuellte Pruefung gefuellt, nicht erfuellte als leerer Umriss.
-const CHECK_PASS = '#44546F';
-const CHECK_FAIL = '#B3B9C4';
-const MUTED = '#626F86';
-const GRID = '#DFE1E6';
-const DANGER_FILL = '#FFF0EB';
-const DANGER_EDGE = '#FFBDAD';
-const POINT = '#DE350B';
-const POINT_CALM = '#5E6C84';
+// Zwei Paletten, hell und dunkel.
+//
+// Ein SVG als Bild erbt keine Themefarben: es traegt seine Farben selbst. Mit
+// nur einer Palette stand die Matrix als weisser Block mitten auf einer
+// dunklen Seite, waehrend sich alles andere ringsum anpasste. Das war der
+// auffaelligste Teil der Seite und der einzige, der nicht mitging.
+//
+// Eine Medienabfrage im SVG waere der naheliegende Weg und der falsche: sie
+// folgt dem Betriebssystem, nicht Jiras Einstellung. Die beiden koennen
+// auseinanderliegen. `useTheme` aus UI Kit beantwortet die Frage richtig, und
+// die Antwort kommt als `dark` in jede Zeichenfunktion.
+//
+// Die Namen sind in beiden Paletten gleich, damit die Rumpfe der Funktionen
+// unveraendert bleiben: jede holt sich ihre Farben per Destrukturierung.
+const LIGHT = {
+  INK: '#172B4D',
+  // Grau fuer das Kreuz der nicht bewerteten Zeilen: sichtbar, aber ohne die
+  // Dringlichkeit der farbigen Punkte. Hier gibt es nichts zu alarmieren.
+  GAP_MARK: '#8590A2',
+  // Erfuellte Pruefung gefuellt, nicht erfuellte als leerer Umriss.
+  CHECK_PASS: '#44546F',
+  CHECK_FAIL: '#B3B9C4',
+  MUTED: '#626F86',
+  GRID: '#DFE1E6',
+  DANGER_FILL: '#FFF0EB',
+  DANGER_EDGE: '#FFBDAD',
+  POINT: '#DE350B',
+  POINT_CALM: '#5E6C84',
+  // Die Flaeche, auf der gezeichnet wird. Traegt auch die Fuellung hohler
+  // Punkte und die Ziffern in gefuellten: beide muessen die Flaeche treffen,
+  // sonst stehen sie als Fremdkoerper darin.
+  SURFACE: '#FFFFFF',
+  BAR_TRACK: '#EBECF0',
+  BAR_MARKER: '#172B4D',
+};
+
+const DARK = {
+  INK: '#B6C2CF',
+  GAP_MARK: '#738496',
+  CHECK_PASS: '#9FADBC',
+  CHECK_FAIL: '#454F59',
+  MUTED: '#9FADBC',
+  GRID: '#38414A',
+  DANGER_FILL: '#42221F',
+  DANGER_EDGE: '#AE2E24',
+  // Heller als im hellen Thema: das kraeftige Rot verschwindet auf dunklem
+  // Grund, statt zu alarmieren.
+  POINT: '#F87462',
+  POINT_CALM: '#8C9BAB',
+  SURFACE: '#1D2125',
+  BAR_TRACK: '#2C333A',
+  BAR_MARKER: '#B6C2CF',
+};
+
+export const colors = (dark) => (dark ? DARK : LIGHT);
 
 // Zwei Abbildungen, und der Unterschied ist Absicht.
 //
@@ -92,7 +130,7 @@ const MAX_RADIUS = radius(1);
  * frueher oder spaeter zwei verschiedene Punkte, und dann zeigt die Tabelle
  * eine andere Farbe als das Bild.
  */
-const pointColor = (p) => (isInDangerZone(p) ? POINT : POINT_CALM);
+const pointColor = (p, C) => (isInDangerZone(p) ? C.POINT : C.POINT_CALM);
 
 // Punkte am Rand des Feldes werden nach innen geholt, damit sie nicht halb
 // auf der Achse liegen. Das verschiebt die Lage um wenige Pixel und ist eine
@@ -170,7 +208,8 @@ export function layoutPoints(points) {
  *
  * @param {object} matrix Ergebnis von buildMatrix
  */
-export function renderMatrixSvg(matrix) {
+export function renderMatrixSvg(matrix, dark = false) {
+  const C = colors(dark);
   const points = matrix.points ?? [];
 
   const gridLines = [0, 0.25, 0.5, 0.75, 1]
@@ -178,8 +217,8 @@ export function renderMatrixSvg(matrix) {
       const gx = axisX(t);
       const gy = axisY(t);
       return (
-        `<line x1="${gx}" y1="${PAD.top}" x2="${gx}" y2="${PAD.top + PLOT_H}" stroke="${GRID}" stroke-width="1"/>` +
-        `<line x1="${PAD.left}" y1="${gy}" x2="${PAD.left + PLOT_W}" y2="${gy}" stroke="${GRID}" stroke-width="1"/>`
+        `<line x1="${gx}" y1="${PAD.top}" x2="${gx}" y2="${PAD.top + PLOT_H}" stroke="${C.GRID}" stroke-width="1"/>` +
+        `<line x1="${PAD.left}" y1="${gy}" x2="${PAD.left + PLOT_W}" y2="${gy}" stroke="${C.GRID}" stroke-width="1"/>`
       );
     })
     .join('');
@@ -189,22 +228,22 @@ export function renderMatrixSvg(matrix) {
   // Punkte, auf die es ankommt, und eine Beschriftung dort verdeckt genau sie.
   const danger =
     `<rect x="${axisX(0.5)}" y="${axisY(0.5)}" width="${PLOT_W / 2}" height="${PLOT_H / 2}" ` +
-    `fill="${DANGER_FILL}" stroke="${DANGER_EDGE}" stroke-width="1"/>` +
+    `fill="${C.DANGER_FILL}" stroke="${C.DANGER_EDGE}" stroke-width="1"/>` +
     `<text x="${axisX(0.98)}" y="${axisY(0.46)}" text-anchor="end" font-size="12" font-weight="600" fill="#AE2E24" ` +
     `font-family="-apple-system, system-ui, sans-serif">One person, no safety net</text>`;
 
   const axisLabels =
-    `<text x="${PAD.left + PLOT_W / 2}" y="${H - 18}" text-anchor="middle" font-size="13" fill="${INK}" ` +
+    `<text x="${PAD.left + PLOT_W / 2}" y="${H - 18}" text-anchor="middle" font-size="13" fill="${C.INK}" ` +
     `font-family="-apple-system, system-ui, sans-serif">Concentration: share held by the top person</text>` +
-    `<text x="20" y="${PAD.top + PLOT_H / 2}" text-anchor="middle" font-size="13" fill="${INK}" ` +
+    `<text x="20" y="${PAD.top + PLOT_H / 2}" text-anchor="middle" font-size="13" fill="${C.INK}" ` +
     `transform="rotate(-90 20 ${PAD.top + PLOT_H / 2})" ` +
     `font-family="-apple-system, system-ui, sans-serif">Coverage: the five safety checks</text>` +
     [0, 0.5, 1]
       .map(
         (t) =>
-          `<text x="${axisX(t)}" y="${PAD.top + PLOT_H + 20}" text-anchor="middle" font-size="11" fill="${MUTED}" ` +
+          `<text x="${axisX(t)}" y="${PAD.top + PLOT_H + 20}" text-anchor="middle" font-size="11" fill="${C.MUTED}" ` +
           `font-family="-apple-system, system-ui, sans-serif">${Math.round(t * 100)}%</text>` +
-          `<text x="${PAD.left - 12}" y="${axisY(t) + 3}" text-anchor="end" font-size="11" fill="${MUTED}" ` +
+          `<text x="${PAD.left - 12}" y="${axisY(t) + 3}" text-anchor="end" font-size="11" fill="${C.MUTED}" ` +
           `font-family="-apple-system, system-ui, sans-serif">${Math.round(t * 100)}%</text>`,
       )
       .join('');
@@ -222,18 +261,18 @@ export function renderMatrixSvg(matrix) {
   // die Namen.
   const dots = placed
     .map(({ p, cx, cy, r, rank }) => {
-      const fill = pointColor(p);
+      const fill = pointColor(p, C);
       // Ein Punkt auf duenner Datengrundlage wird hohl gezeichnet: die Lage
       // stimmt, die Sicherheit nicht. Gefuellt hiesse gemessen.
       const body = p.degraded
-        ? `fill="#FFFFFF" stroke="${fill}" stroke-width="2" stroke-dasharray="3 2"`
-        : `fill="${fill}" fill-opacity="0.85" stroke="#FFFFFF" stroke-width="1.5"`;
+        ? `fill="${C.SURFACE}" stroke="${fill}" stroke-width="2" stroke-dasharray="3 2"`
+        : `fill="${fill}" fill-opacity="0.85" stroke="${C.SURFACE}" stroke-width="1.5"`;
       // Die Nummer steht im Punkt, nicht daneben. Daneben braucht sie Platz,
       // den es unten rechts nicht gibt, und zeigt bei engen Punkten auf den
       // Nachbarn. Auf dem hohlen Punkt waere Weiss unsichtbar, dort traegt die
       // Nummer die Farbe des Randes.
       const fontSize = Math.max(10, Math.min(13, r * 0.95));
-      const numberFill = p.degraded ? fill : '#FFFFFF';
+      const numberFill = p.degraded ? fill : C.SURFACE;
       return (
         `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" ${body}/>` +
         `<text x="${cx.toFixed(1)}" y="${(cy + fontSize * 0.36).toFixed(1)}" text-anchor="middle" ` +
@@ -247,7 +286,7 @@ export function renderMatrixSvg(matrix) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" ` +
     `aria-label="Risk matrix: concentration against coverage, point size is criticality">` +
-    `<rect width="${W}" height="${H}" fill="#FFFFFF"/>` +
+    `<rect width="${W}" height="${H}" fill="${C.SURFACE}"/>` +
     danger +
     gridLines +
     `<rect x="${PAD.left}" y="${PAD.top}" width="${PLOT_W}" height="${PLOT_H}" fill="none" stroke="#C1C7D0" stroke-width="1"/>` +
@@ -263,8 +302,8 @@ export function renderMatrixSvg(matrix) {
  * encodeURIComponent statt base64: kein btoa noetig, und das Ergebnis bleibt
  * im Fehlerfall lesbar, was beim Debuggen der CSP hilft.
  */
-export function matrixDataUri(matrix) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderMatrixSvg(matrix))}`;
+export function matrixDataUri(matrix, dark = false) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderMatrixSvg(matrix, dark))}`;
 }
 
 // Breite und Hoehe der Marke in der Tabelle, in Pixeln.
@@ -311,14 +350,15 @@ const CHECK_GAP = 4;
 export const CHECKS_WIDTH = CHECK_ORDER.length * CHECK_BOX + (CHECK_ORDER.length - 1) * CHECK_GAP;
 export const CHECKS_HEIGHT = CHECK_BOX;
 
-export function coverageChecksSvg(checks) {
+export function coverageChecksSvg(checks, dark = false) {
+  const C = colors(dark);
   const boxes = CHECK_ORDER.map((name, i) => {
     const x = i * (CHECK_BOX + CHECK_GAP);
     return checks?.[name]
       ? `<rect x="${x}" y="0" width="${CHECK_BOX}" height="${CHECK_BOX}" rx="2.5" ` +
-          `fill="${CHECK_PASS}"/>`
+          `fill="${C.CHECK_PASS}"/>`
       : `<rect x="${x + 0.75}" y="0.75" width="${CHECK_BOX - 1.5}" height="${CHECK_BOX - 1.5}" ` +
-          `rx="2" fill="none" stroke="${CHECK_FAIL}" stroke-width="1.5"/>`;
+          `rx="2" fill="none" stroke="${C.CHECK_FAIL}" stroke-width="1.5"/>`;
   }).join('');
 
   const passed = CHECK_ORDER.filter((n) => checks?.[n]).length;
@@ -330,11 +370,12 @@ export function coverageChecksSvg(checks) {
   );
 }
 
-export function coverageChecksDataUri(checks) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coverageChecksSvg(checks))}`;
+export function coverageChecksDataUri(checks, dark = false) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coverageChecksSvg(checks, dark))}`;
 }
 
-export function gapMarkerSvg(rank) {
+export function gapMarkerSvg(rank, dark = false) {
+  const C = colors(dark);
   const cy = MARKER_HEIGHT / 2;
   const cx = MARKER_WIDTH - MARKER_MAX_RADIUS - 2;
   const arm = 5;
@@ -343,21 +384,22 @@ export function gapMarkerSvg(rank) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARKER_WIDTH} ${MARKER_HEIGHT}" ` +
     `width="${MARKER_WIDTH}" height="${MARKER_HEIGHT}" role="img" ` +
     `aria-label="Row ${rank}, no point in the matrix">` +
-    `<text x="16" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${INK}" ` +
+    `<text x="16" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${C.INK}" ` +
     `font-family="-apple-system, system-ui, sans-serif">${rank}</text>` +
     `<path d="M ${cx - arm} ${cy - arm} L ${cx + arm} ${cy + arm} ` +
     `M ${cx + arm} ${cy - arm} L ${cx - arm} ${cy + arm}" ` +
-    `stroke="${GAP_MARK}" stroke-width="2" stroke-linecap="round"/>` +
+    `stroke="${C.GAP_MARK}" stroke-width="2" stroke-linecap="round"/>` +
     `</svg>`
   );
 }
 
-export function gapMarkerDataUri(rank) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gapMarkerSvg(rank))}`;
+export function gapMarkerDataUri(rank, dark = false) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gapMarkerSvg(rank, dark))}`;
 }
 
-export function rowMarkerSvg(point, rank) {
-  const fill = pointColor(point);
+export function rowMarkerSvg(point, rank, dark = false) {
+  const C = colors(dark);
+  const fill = pointColor(point, C);
   const r = (radius(point.criticality) * MARKER_MAX_RADIUS) / MAX_RADIUS;
   const cy = MARKER_HEIGHT / 2;
   const cx = MARKER_WIDTH - MARKER_MAX_RADIUS - 2;
@@ -366,30 +408,28 @@ export function rowMarkerSvg(point, rank) {
   // Punkte, hier steht die Marke allein auf weissem Grund und der Rand wuerde
   // den Punkt nur kleiner wirken lassen, als er ist.
   const body = point.degraded
-    ? `fill="#FFFFFF" stroke="${fill}" stroke-width="1.6" stroke-dasharray="2.5 1.8"`
+    ? `fill="${C.SURFACE}" stroke="${fill}" stroke-width="1.6" stroke-dasharray="2.5 1.8"`
     : `fill="${fill}" fill-opacity="0.85"`;
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARKER_WIDTH} ${MARKER_HEIGHT}" ` +
     `width="${MARKER_WIDTH}" height="${MARKER_HEIGHT}" role="img" ` +
     `aria-label="Point ${rank} in the matrix">` +
-    `<text x="16" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${INK}" ` +
+    `<text x="16" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${C.INK}" ` +
     `font-family="-apple-system, system-ui, sans-serif">${rank}</text>` +
     `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" ${body}/>` +
     `</svg>`
   );
 }
 
-export function rowMarkerDataUri(point, rank) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rowMarkerSvg(point, rank))}`;
+export function rowMarkerDataUri(point, rank, dark = false) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rowMarkerSvg(point, rank, dark))}`;
 }
 
 // --- Der Konzentrationsbalken in der Tabelle (US-23) -----------------------
 
 export const BAR_WIDTH = 150;
 export const BAR_HEIGHT = 16;
-const BAR_TRACK = '#EBECF0';
-const BAR_MARKER = '#172B4D';
 
 // Ab welchem Abstand die beiden Lesarten einander widersprechen. Darunter sagen
 // sie dasselbe, und eine Zahl danebenzuschreiben waere Rauschen in acht von
@@ -418,11 +458,12 @@ export const readingsDisagree = (point) =>
  * Die Zahl selbst bleibt daneben als Text stehen und wandert nicht ins Bild:
  * im Demo-Video wird sie vorgelesen, und ein Balken laesst sich nicht vorlesen.
  */
-export function concentrationBarSvg(point) {
-  const fill = pointColor(point);
+export function concentrationBarSvg(point, dark = false) {
+  const C = colors(dark);
+  const fill = pointColor(point, C);
   const w = Math.max(2, point.concentration * BAR_WIDTH);
   const parts = [
-    `<rect x="0" y="3" width="${BAR_WIDTH}" height="${BAR_HEIGHT - 6}" rx="3" fill="${BAR_TRACK}"/>`,
+    `<rect x="0" y="3" width="${BAR_WIDTH}" height="${BAR_HEIGHT - 6}" rx="3" fill="${C.BAR_TRACK}"/>`,
     `<rect x="0" y="3" width="${w.toFixed(1)}" height="${BAR_HEIGHT - 6}" rx="3" fill="${fill}" fill-opacity="0.85"/>`,
   ];
 
@@ -431,7 +472,7 @@ export function concentrationBarSvg(point) {
   if (point.everAssigned) {
     const mx = Math.min(BAR_WIDTH - 1.5, Math.max(1.5, point.assigneeTopPersonShare * BAR_WIDTH));
     parts.push(
-      `<rect x="${(mx - 1.25).toFixed(1)}" y="0" width="2.5" height="${BAR_HEIGHT}" rx="1" fill="${BAR_MARKER}"/>`,
+      `<rect x="${(mx - 1.25).toFixed(1)}" y="0" width="2.5" height="${BAR_HEIGHT}" rx="1" fill="${C.BAR_MARKER}"/>`,
     );
   }
 
@@ -443,6 +484,6 @@ export function concentrationBarSvg(point) {
   );
 }
 
-export function concentrationBarDataUri(point) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(concentrationBarSvg(point))}`;
+export function concentrationBarDataUri(point, dark = false) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(concentrationBarSvg(point, dark))}`;
 }
