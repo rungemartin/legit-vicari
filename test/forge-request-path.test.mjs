@@ -17,7 +17,10 @@ import {
 // werden, weil die Datei `@forge/api` importiert und das ausserhalb der
 // Plattform nicht lädt.
 function isAcceptable(path) {
-  return path.startsWith('/') && !path.includes('..') && !path.includes('//');
+  if (typeof path !== 'string' || !path.startsWith('/')) return false;
+  if (path.startsWith('//')) return false;
+  const [withoutQuery] = path.split('?');
+  return !withoutQuery.split('/').includes('..');
 }
 
 test('Die Pfade der Suche sind akzeptabel', () => {

@@ -22,10 +22,21 @@ import api, { route, assumeTrustedRoute } from '@forge/api';
 //
 // Die Bedingung dafuer steht in `buildPath` weiter unten und wird geprueft,
 // nicht nur behauptet.
+export function isAcceptablePath(path) {
+  if (typeof path !== 'string' || !path.startsWith('/')) return false;
+  // `//` am Anfang waere eine protokollrelative Adresse und damit ein
+  // fremder Host.
+  if (path.startsWith('//')) return false;
+  // Ein Aufstieg zaehlt nur als eigenes Pfadsegment. `..` innerhalb eines
+  // maskierten Wertes ist harmlos, und eine Regel, die es trotzdem ablehnt,
+  // wuerde gueltige Vorgangsschluessel verwerfen. Das hat ein Test gefunden,
+  // nicht das Nachdenken darueber.
+  const [withoutQuery] = path.split('?');
+  return !withoutQuery.split('/').includes('..');
+}
+
 function trusted(path) {
-  // Kein Protokoll, kein Host, kein Aufstieg im Pfad. Faellt das hier auf,
-  // ist es ein Fehler im Aufrufer und keiner, den die Plattform abfangen soll.
-  if (!path.startsWith('/') || path.includes('..') || path.includes('//')) {
+  if (!isAcceptablePath(path)) {
     throw new JiraRequestError(`Refusing to build a request from ${path}`, { path });
   }
   return assumeTrustedRoute(path);
