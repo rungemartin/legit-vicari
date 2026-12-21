@@ -121,3 +121,36 @@ export const BASIS_WORDING = {
     'computed from who appears in the changelog, because the assignee field was not maintained',
   none: 'not available: no basis was found to compute it',
 };
+
+// Was ein Live-Lauf tatsaechlich getan hat, in einem Satz.
+//
+// Diese Zeile ist der Unterschied zwischen einer Behauptung und einem Beleg.
+// Sie nennt die Zahlen, an denen sich nachrechnen laesst, dass wirklich
+// gelesen wurde: wie viele Vorgaenge, ueber wie viele Seiten, wie oft ein
+// abgeschnittener Verlauf nachgeladen werden musste, und was in Confluence
+// durchsucht wurde. Ohne sie koennte der Live-Modus auch ein Bild sein.
+export function runWording(matrix) {
+  const d = matrix.diagnostics ?? {};
+  const parts = [];
+
+  if (typeof d.issueCount === 'number') {
+    parts.push(`${d.issueCount} work items over ${d.pages ?? 1} page${d.pages === 1 ? '' : 's'}`);
+  }
+  if (d.refetchedChangelogs > 0) {
+    parts.push(
+      `${d.refetchedChangelogs} changelog${d.refetchedChangelogs === 1 ? '' : 's'} fetched in full`,
+    );
+  }
+  parts.push(d.groupedBy === 'requestType' ? 'grouped by request type' : 'grouped by issue type');
+
+  if (d.docsSearched) {
+    parts.push(`${d.docs?.pageCount ?? 0} pages scanned for documentation`);
+  } else {
+    parts.push('no space chosen, so documentation was not searched');
+  }
+  if (d.statedProcessCount > 0) {
+    parts.push(`${d.statedProcessCount} process${d.statedProcessCount === 1 ? '' : 'es'} with stated coverage`);
+  }
+
+  return `${parts.join(', ')}.`;
+}

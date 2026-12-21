@@ -43,7 +43,7 @@ import ForgeReconciler, {
   Tooltip,
   xcss,
 } from '@forge/react';
-import { invoke, rovo } from '@forge/bridge';
+import { invoke, rovo, view } from '@forge/bridge';
 import {
   matrixDataUri,
   MATRIX_WIDTH,
@@ -63,6 +63,7 @@ import {
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
 import {
+  runWording,
   dangerHeadline,
   scoreFormula,
   contributorSentence,
@@ -284,6 +285,21 @@ const HandoverBlock = ({ block, tone }) => {
 const App = () => {
   const [matrix, setMatrix] = useState(null);
   const [error, setError] = useState(null);
+  // Demo und Live liegen nebeneinander, nicht uebereinander. Wer von Live
+  // zurueck auf Demo schaltet, soll nicht erneut auf einen Resolver warten,
+  // und ein Live-Lauf soll den Demostand nicht ueberschreiben.
+  const [demoMatrix, setDemoMatrix] = useState(null);
+  const [liveMatrix, setLiveMatrix] = useState(null);
+  const [liveChecked, setLiveChecked] = useState(false);
+  const [liveError, setLiveError] = useState(null);
+  const [recomputing, setRecomputing] = useState(false);
+  // Das Projekt, in dem die Seite steht. Kommt aus dem Kontext, nicht aus
+  // einer Eingabe: es gibt genau eines, und danach zu fragen waere eine
+  // Frage, deren Antwort die App schon kennt.
+  const [projectKey, setProjectKey] = useState(null);
+  // Welcher Confluence-Bereich die Wissensdatenbank ist. Das weiss die App
+  // nicht und leitet es auch nicht ab (US-25): ein Mensch waehlt einmal.
+  const [kbSpace, setKbSpace] = useState(null);
   // Welcher Prozess seine Detailansicht offen hat. Kein Resolver-Aufruf
   // noetig: alle Signale liegen bereits im Punkt, der die Zeile zeichnet.
   const [detail, setDetail] = useState(null);
@@ -363,9 +379,71 @@ const App = () => {
 
   useEffect(() => {
     invoke('getRiskMatrix')
-      .then(setMatrix)
+      .then((result) => {
+        setDemoMatrix(result);
+        setMatrix((current) => current ?? result);
+      })
       .catch((cause) => setError({ detail: errorDetail(cause) }));
   }, []);
+
+  useEffect(() => {
+    view
+      .getContext()
+      .then((context) => setProjectKey(context?.extension?.project?.key ?? null))
+      // Ohne Projektschluessel bleibt der Live-Modus gesperrt und sagt warum.
+      // Lieber gesperrt als ein Knopf, der mit einem leeren Projekt losliest.
+      .catch(() => setProjectKey(null));
+  }, []);
+
+  // Beim ersten Umschalten nachsehen, ob schon ein Lauf abgelegt ist. Ein
+  // vorhandener Stand wird gezeigt, statt stillschweigend neu zu rechnen:
+  // Lesen ist billig, ein Lauf ueber eine echte Instanz ist es nicht.
+  const ensureSpaces = () => {
+    if (spaces !== null) return;
+    setSpacesError(null);
+    invoke('listSpaces')
+      .then(setSpaces)
+      .catch((cause) => {
+        setSpaces([]);
+        setSpacesError({ detail: errorDetail(cause) });
+      });
+  };
+
+  const switchToLive = () => {
+    setLiveChecked(true);
+    setLiveError(null);
+    ensureSpaces();
+    if (liveMatrix) {
+      setMatrix(liveMatrix);
+      return;
+    }
+    invoke('getStoredRun')
+      .then((run) => {
+        if (run) {
+          setLiveMatrix(run);
+          setMatrix(run);
+        }
+      })
+      .catch((cause) => setLiveError({ detail: errorDetail(cause) }));
+  };
+
+  const switchToDemo = () => {
+    setLiveChecked(false);
+    if (demoMatrix) setMatrix(demoMatrix);
+  };
+
+  const recompute = () => {
+    setRecomputing(true);
+    setLiveError(null);
+    invoke('recomputeFromLive', { projectKey, kbSpaceId: kbSpace?.value ?? null })
+      .then(() => invoke('getStoredRun'))
+      .then((run) => {
+        setLiveMatrix(run);
+        if (run) setMatrix(run);
+      })
+      .catch((cause) => setLiveError({ detail: errorDetail(cause) }))
+      .finally(() => setRecomputing(false));
+  };
 
   if (error) {
     return (
@@ -591,25 +669,117 @@ const App = () => {
 
           Die Box erscheint nur bei Demodaten. Mit Live-Daten gaebe es nichts
           zu kennzeichnen, und der Schalter waere dann bedienbar. */}
-      {matrix.source === 'demo' && (
-        <Box xcss={proseWidth}>
-          <SectionMessage appearance="information" title="Demo data">
-            <Stack space="space.150">
+      <Box xcss={proseWidth}>
+        <SectionMessage
+          appearance={matrix.source === 'demo' ? 'information' : 'discovery'}
+          title={matrix.source === 'demo' ? 'Demo data' : `Live data from ${matrix.projectKey}`}
+        >
+          <Stack space="space.150">
+            {matrix.source === 'demo' ? (
               <Text>
-                Only demo data in this version. Vicari requests no Atlassian permissions at all, so
-                it cannot read your Jira or Confluence. The scoring would not change: only where
-                the numbers come from.
+                The bundled demo dataset. The scoring is the same either way: only where the
+                numbers come from differs. Switch to live mode to run it against this project.
               </Text>
-              <Inline space="space.100" alignBlock="center">
-                <Toggle id="data-source" isChecked={false} isDisabled />
-                <Label labelFor="data-source">Live mode</Label>
-              </Inline>
+            ) : (
+              <Text>
+                Read from this instance, computed {matrix.ageWording}. The scoring code is the
+                same one the demo dataset runs through.
+              </Text>
+            )}
+
+            <Inline space="space.100" alignBlock="center">
+              <Toggle
+                id="data-source"
+                isChecked={liveChecked}
+                isDisabled={projectKey === null}
+                onChange={() => (liveChecked ? switchToDemo() : switchToLive())}
+              />
+              <Label labelFor="data-source">Live mode</Label>
+            </Inline>
+
+            {projectKey === null && (
+              <Text color="color.text.subtle">
+                Live mode needs the project this page sits in, and that could not be read from the
+                page context.
+              </Text>
+            )}
+
+            {/* Die Steuerung des Laufs. Nur im Live-Modus, und bewusst mit der
+                Bereichsauswahl davor: ohne Wissensdatenbank laeuft der Lauf
+                zwar, aber die Absicherungsachse bleibt leer, und das soll
+                niemanden ueberraschen. */}
+            {liveChecked && (
+              <Stack space="space.100">
+                <Inline space="space.100" alignBlock="center">
+                  <Box xcss={spacePicker}>
+                    <Select
+                      inputId="kb-space"
+                      placeholder="Knowledge base space"
+                      options={(spaces ?? []).map((space) => ({
+                        label: `${space.name} (${space.key})`,
+                        value: space.id,
+                      }))}
+                      value={kbSpace}
+                      onChange={setKbSpace}
+                      isDisabled={recomputing}
+                    />
+                  </Box>
+                  <LoadingButton
+                    appearance="primary"
+                    isLoading={recomputing}
+                    isDisabled={projectKey === null}
+                    onClick={recompute}
+                  >
+                    {liveMatrix ? 'Read this instance again' : 'Read this instance'}
+                  </LoadingButton>
+                </Inline>
+                <Text color="color.text.subtle">
+                  {kbSpace
+                    ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
+                    : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
+                </Text>
+              </Stack>
+            )}
+
+            {matrix.source === 'demo' ? (
               <Text color="color.text.subtle">
                 12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
                 {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
                 {asDate(matrix.computedAt)}
               </Text>
+            ) : (
+              /* Was der Lauf tatsaechlich getan hat. Diese Zeile ist der
+                 Unterschied zwischen einer Behauptung und einem Beleg: sie
+                 nennt die Zahlen, an denen sich nachrechnen laesst, ob
+                 wirklich gelesen wurde. */
+              <Text color="color.text.subtle">
+                {runWording(matrix)}
+              </Text>
+            )}
+          </Stack>
+        </SectionMessage>
+      </Box>
+
+      {liveError && (
+        <Box xcss={proseWidth}>
+          <SectionMessage appearance="error" title="This instance could not be read">
+            <Stack space="space.100">
+              <Text>{liveError.detail}</Text>
+              <Text color="color.text.subtle">
+                Nothing was stored, and the previous run, if there was one, is untouched.
+              </Text>
             </Stack>
+          </SectionMessage>
+        </Box>
+      )}
+
+      {matrix.source === 'live' && matrix.stale && (
+        <Box xcss={proseWidth}>
+          <SectionMessage appearance="warning" title="This reading is more than a day old">
+            <Text>
+              Processes change, and a score that is read as current when it is not is worse than
+              no score. Read it again before acting on it.
+            </Text>
           </SectionMessage>
         </Box>
       )}

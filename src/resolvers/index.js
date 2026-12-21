@@ -240,17 +240,30 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
     coverageKnown: docResult.searched || Object.keys(stated).length > 0,
   };
 
-  const cohort = buildCohort(inputs, window);
-  const scored = inputs.map((input) => {
-    const breakdown = scoreProcess(input, window, cohort, computedAt);
-    return {
-      processId: input.id,
-      label: input.label,
-      score: breakdown.signals.degraded ? null : breakdown.knowledgeRiskScore,
-      degraded: breakdown.signals.degraded,
-      breakdown,
-    };
-  });
+  // Derselbe Aufruf wie fuer die Demodaten. Zwei Rechenwege fuer dasselbe
+  // Ergebnis waeren zwei Wege, auf denen sie auseinanderlaufen koennen, und
+  // niemand wuerde es merken, weil beide fuer sich plausibel aussehen.
+  const built = buildMatrix({ processes: inputs, window }, computedAt);
+
+  // Abgelegt wird, was die Oberflaeche ohnehin zeichnet: je Prozess der
+  // fertige Punkt oder die fertige Datenluecke. Damit liest der naechste
+  // Seitenaufruf das Ergebnis, statt es neu zu rechnen (US-27).
+  const scored = [
+    ...built.points.map((point) => ({
+      processId: point.processId,
+      label: point.label,
+      score: point.score ?? null,
+      degraded: point.degraded ?? false,
+      breakdown: { kind: 'point', point },
+    })),
+    ...built.dataGaps.map((gap) => ({
+      processId: gap.processId,
+      label: gap.label,
+      score: null,
+      degraded: true,
+      breakdown: { kind: 'dataGap', gap },
+    })),
+  ];
 
   await saveRun(createResultStorage(), {
     processes: scored,
@@ -271,8 +284,35 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
 resolver.define('getStoredRun', async () => {
   const run = await loadRun(createResultStorage());
   if (!run) return null;
+
+  // Zurueck in die Form, die die Seite ohnehin zeichnet. Dieselben Felder wie
+  // bei getRiskMatrix, damit die Oberflaeche einen Codepfad hat und nicht
+  // zwei, die sich langsam auseinanderentwickeln.
+  const points = [];
+  const dataGaps = [];
+  for (const entry of run.processes) {
+    if (entry.breakdown?.kind === 'point') points.push(entry.breakdown.point);
+    else if (entry.breakdown?.kind === 'dataGap') dataGaps.push(entry.breakdown.gap);
+  }
+
   return {
-    ...run,
+    source: 'live',
+    projectKey: run.projectKey,
+    window: run.window,
+    computedAt: run.computedAt,
+    points,
+    dataGaps,
+    counts: {
+      total: points.length + dataGaps.length,
+      scored: points.length,
+      dataGaps: dataGaps.length,
+    },
+    // Ob die Absicherungsachse ueberhaupt eine Grundlage hat. Ohne gesuchte
+    // Dokumentation und ohne Angaben ist sie keine Achse, sondern eine Null,
+    // und die Oberflaeche muss das sagen statt eine Flaeche zu zeichnen.
+    coverageHasDataBasis: run.diagnostics?.coverageKnown === true,
+    diagnostics: run.diagnostics ?? {},
+    missingProcessIds: run.missingProcessIds ?? [],
     ageWording: ageWording(run.computedAt),
     stale: isStale(run.computedAt),
   };

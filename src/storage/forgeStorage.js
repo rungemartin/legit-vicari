@@ -8,12 +8,14 @@
 // Oberfläche. Das ist keine Einschränkung dieser Datei, sondern der
 // Plattform.
 
-import { storage } from '@forge/api';
+// `@forge/kvs` statt der Ablage aus `@forge/api`: die ist abgekuendigt,
+// `forge lint` warnt darueber, und das Paket liegt ohnehin schon im Projekt.
+import { kvs } from '@forge/kvs';
 
 export function createResultStorage() {
   return {
-    get: (key) => storage.get(key),
-    set: (key, value) => storage.set(key, value),
-    delete: (key) => storage.delete(key),
+    get: (key) => kvs.get(key),
+    set: (key, value) => kvs.set(key, value),
+    delete: (key) => kvs.delete(key),
   };
 }
