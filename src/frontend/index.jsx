@@ -120,6 +120,26 @@ const proseWidth = xcss({ maxWidth: `${MATRIX_WIDTH}px` });
 // dass das Auge die Zeile verliert, und die Flaeche schwamm in weissem Raum.
 const pageWidth = xcss({ maxWidth: '1200px' });
 
+// Ein zurueckhaltender Rahmen um jede Tabelle.
+//
+// Die Design-Regeln verlangen fuer Tabellen einen abgerundeten aeusseren
+// Rahmen und sagen ausdruecklich, dass die blosse Wahl einer
+// Standardkomponente das nicht erfuellt. Ohne ihn schwimmen Kopfzeile und
+// Zeilen frei auf der Seite und wirken wie eine Voreinstellung, die niemand
+// angefasst hat.
+//
+// `overflow: hidden` ist noetig, damit die Ecken der Tabelle vom Radius
+// beschnitten werden; sonst steht die Kopfzeile ueber die Rundung hinaus.
+// Zeilentrenner fehlen weiterhin: `DynamicTable` hat keine Eigenschaft dafuer,
+// und der Abstand in den Zellen traegt die Trennung stattdessen.
+const tableFrame = xcss({
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border',
+  borderRadius: 'radius.xlarge',
+  overflow: 'hidden',
+});
+
 // Breite **und** Hoehe. Die Breite nimmt dem Bild den Platz zum Zentrieren,
 // die Hoehe nimmt dem Kasten seine eigene Zeilenhoehe: ohne sie zog er die
 // Zeile auseinander, und die Assignee-Zahl darunter sass naeher an der
@@ -507,13 +527,23 @@ const App = () => {
         </Text>
       </Box>
 
+      {/* Die Ueberschrift steht ueber dem Rahmen, nicht als `caption` darin.
+          Mit Rahmen sah die caption wie ein Titel innerhalb der Tabelle aus,
+          waehrend "Not scored" darunter seine Ueberschrift ausserhalb traegt:
+          zwei gleichrangige Listen, zwei verschiedene Bauweisen. `label`
+          ersetzt die caption fuer Screenreader, so verlangt es die
+          Komponente. */}
+      <Heading size="medium">Service processes by knowledge risk, highest first</Heading>
+
+      <Box xcss={tableFrame}>
       <DynamicTable
         head={head}
         rows={rows}
-        caption="Service processes by knowledge risk, highest first"
+        label="Service processes by knowledge risk, highest first"
         isFixedSize
         emptyView={<Text>No process in this window could be scored.</Text>}
       />
+      </Box>
 
       {/* Warum in der Rangliste keine Namen stehen. Die Uebergabeseite sagt
           es, die Tabelle sagte es nicht, und eine Spalte "Top person" ohne
@@ -597,6 +627,7 @@ const App = () => {
               Eine andere Form haette diesen Block wie eine Fussnote aussehen
               lassen, und genau das ist er nicht: es sind Prozesse, ueber die
               nichts bekannt ist, und das ist eine eigene Aussage. */}
+          <Box xcss={tableFrame}>
           <DynamicTable
             head={{
               cells: [
@@ -651,6 +682,7 @@ const App = () => {
               };
             })}
           />
+          </Box>
         </Stack>
       )}
 
