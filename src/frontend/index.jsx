@@ -619,9 +619,13 @@ const App = () => {
                   ist ein eigenes Risiko und gehoert sichtbar gemacht. */}
               {(point.automationHeldShare ?? point.automationShare) > 0 && (
                 <Tooltip
-                  content={`${asShare(point.automationHeldShare ?? point.automationShare)} of the handling time belonged to app or agent accounts. They are not counted as people: otherwise an automated process would look like a perfect single person dependency. Whether anybody still understands the automation is a risk of its own.`}
+                  content={`App or agent accounts held the work items for ${asShare(point.automationHeldShare ?? point.automationShare)} of their runtime. Held time is possession, not effort: a work item parked on an agent accrues time without work being done, so read this as how long the work sat with automation, not as how much automation did. These accounts are not counted as people, otherwise the process would look like a perfect single person dependency on somebody who is not there. What is left for people is what the concentration column measures, and a high number here is why that column may rest on very little.`}
                 >
-                  <Lozenge appearance="inprogress">{`Automated ${asShare(point.automationHeldShare ?? point.automationShare)}`}</Lozenge>
+                  {/* "Automated" klang nach Tun. Gemessen ist Haltezeit, also
+                      Besitz: ein Vorgang, der auf einem Agenten geparkt ist,
+                      sammelt Zeit, ohne dass gearbeitet wird. Das Wort muss
+                      sagen, was die Zahl ist. */}
+                  <Lozenge appearance="inprogress">{`Automation held ${asShare(point.automationHeldShare ?? point.automationShare)}`}</Lozenge>
                 </Tooltip>
               )}
             </Inline>

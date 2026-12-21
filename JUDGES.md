@@ -93,6 +93,14 @@ key person. Their share is reported separately on the process, as an
 `Automated 62%` badge. The risk does not disappear, it changes shape, and the
 page says which shape.
 
+**What that number is, and what it is not.** It measures held time, which is
+possession and not effort. A work item parked on an agent accrues time without
+work being done, exactly as a ticket sitting in a person's queue over a holiday
+does. Read `Automation held 99%` as how long the work sat with automation, not
+as how much automation did. It still matters: that share is the reason the
+concentration column next to it may rest on very little, and the row says so
+with its `Thin data` badge rather than presenting a confident number.
+
 **And it shows its own assumption.** Which account types count as automation is
 an assumption about Jira, not a fact Vicari owns. So each reading reports the
 account types it actually saw and which of them it treated as machines, in the
