@@ -430,24 +430,13 @@ const App = () => {
       });
   };
 
+  // Stummer Schalter. Die einzige Fassung, die je gehalten hat, hatte einen,
+  // und jeder Versuch mit arbeitendem Schalter ist weiss geworden. Also
+  // bekommt jeder Seiteneffekt hier seinen eigenen Knopf.
   const switchToLive = () => {
     setLiveChecked(true);
-    ensureSpaces();
     setLiveError(null);
-    ensureSpaces();
-    if (liveMatrix) {
-      setMatrix(liveMatrix);
-      return;
-    }
-    invoke('getStoredRun')
-      .then((run) => {
-        if (run) {
-          setLiveMatrix(run);
-          setMatrix(run);
-        }
-      })
-      .catch((cause) => setLiveError({ detail: errorDetail(cause) }))
-      .finally(() => setLiveLookupDone(true));
+    setLiveLookupDone(true);
   };
 
   const switchToDemo = () => {
@@ -767,6 +756,37 @@ const App = () => {
               <Button onClick={() => setVariant('C')}>C Inline, no shouldWrap</Button>
               <Button onClick={() => setVariant('D')}>D Inline, shouldWrap</Button>
               <Button onClick={() => setVariant(null)}>reset</Button>
+              {/* Die beiden Seiteneffekte, die der Schalter frueher gemacht
+                  hat, einzeln. Bisher wurden sie nur aufgerufen und ihr
+                  Ergebnis als Text notiert, nie in den Zustand gesetzt. */}
+              <Button
+                appearance="warning"
+                onClick={() =>
+                  invoke('listSpaces')
+                    .then((r) => {
+                      setSpaces(r);
+                      setLiveError(null);
+                    })
+                    .catch((e) => setLiveError({ detail: errorDetail(e) }))
+                }
+              >
+                E setSpaces
+              </Button>
+              <Button
+                appearance="warning"
+                onClick={() =>
+                  invoke('getStoredRun')
+                    .then((r) => {
+                      if (r) {
+                        setLiveMatrix(r);
+                        setMatrix(r);
+                      }
+                    })
+                    .catch((e) => setLiveError({ detail: errorDetail(e) }))
+                }
+              >
+                F setMatrix
+              </Button>
             </Inline>
             <Text color="color.text.subtle">{`showing: ${variant ?? 'nothing'}`}</Text>
 
