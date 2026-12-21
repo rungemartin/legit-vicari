@@ -11,10 +11,11 @@
 // samt Tests, sie wird für den geplanten Lauf (US-26, US-27) gebraucht. Nur
 // angeschlossen ist sie nicht mehr, und damit braucht die App keinen Scope.
 import Resolver from '@forge/resolver';
+import api, { route } from '@forge/api';
 import { loadDemoDataset } from '../demo/loadDemoDataset.js';
 import { buildMatrix, buildCohort } from '../matrix/buildMatrix.js';
 import { scoreProcess } from '../scoring/score.js';
-import { buildHandoverPage } from '../handover/buildHandoverPage.js';
+import { buildHandoverPage, renderStorageHtml } from '../handover/buildHandoverPage.js';
 
 const resolver = new Resolver();
 
@@ -62,6 +63,89 @@ resolver.define('getHandoverPage', ({ payload }) => {
     window: dataset.window,
     computedAt: new Date().toISOString(),
   });
+});
+
+// Die Bereiche, in die der angemeldete Mensch schreiben darf (US-30).
+//
+// `asUser` und nicht `asApp`. Der Unterschied ist nicht technisch, sondern
+// inhaltlich: mit `asUser` sieht die App genau die Bereiche, die der Mensch
+// ohnehin sieht, und kann nur dort anlegen, wo er es selbst duerfte. Mit
+// `asApp` haette sie Rechte, die ihr niemand einzeln gegeben hat, und die
+// erzeugte Seite truege den App-Namen als Autor statt seinen.
+resolver.define('listSpaces', async () => {
+  const response = await api
+    .asUser()
+    .requestConfluence(route`/wiki/api/v2/spaces?limit=100&status=current`, {
+      headers: { Accept: 'application/json' },
+    });
+
+  if (!response.ok) {
+    throw new Error(`Confluence refused the list of spaces (${response.status})`);
+  }
+
+  const body = await response.json();
+  return (body.results ?? [])
+    .map((space) => ({ id: String(space.id), key: space.key, name: space.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+});
+
+// Legt die Uebergabeseite in Confluence an und gibt ihre Adresse zurueck
+// (US-30). Der sichtbare Abschluss: der Wert ist die Diagnose, diese Seite ist
+// die Behandlung.
+resolver.define('createHandoverPage', async ({ payload }) => {
+  const spaceId = payload?.spaceId;
+  if (!spaceId) {
+    throw new Error('No space was chosen.');
+  }
+
+  const dataset = loadDemoDataset();
+  const cohort = buildCohort(dataset.processes, dataset.window);
+  const matrix = buildMatrix(dataset, new Date().toISOString());
+
+  const processId = payload?.processId ?? matrix.points[0]?.processId;
+  const process = dataset.processes.find((p) => p.id === processId);
+  if (!process) {
+    throw new Error(`Unknown process: ${processId}`);
+  }
+
+  const computedAt = new Date().toISOString();
+  const page = buildHandoverPage({
+    process,
+    breakdown: scoreProcess(process, dataset.window, cohort),
+    window: dataset.window,
+    computedAt,
+  });
+
+  // Das Datum gehoert in den Titel. Confluence laesst zwei Seiten gleichen
+  // Namens im selben Bereich nicht zu, und eine Uebergabe ist ohnehin ein
+  // Stand von einem Tag und keine fortgeschriebene Seite.
+  const title = `${page.title} (${computedAt.slice(0, 10)})`;
+
+  const response = await api.asUser().requestConfluence(route`/wiki/api/v2/pages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      spaceId: String(spaceId),
+      status: 'current',
+      title,
+      body: { representation: 'storage', value: renderStorageHtml(page) },
+    }),
+  });
+
+  if (!response.ok) {
+    // Der haeufigste Fall ist ein Titel, den es im Bereich schon gibt. Das als
+    // "etwas ging schief" zu melden, laesst den Leser raten.
+    const detail = await response.text();
+    if (response.status === 400 && /title/i.test(detail)) {
+      throw new Error(`A page called "${title}" already exists in that space.`);
+    }
+    throw new Error(`Confluence refused to create the page (${response.status}).`);
+  }
+
+  const created = await response.json();
+  const base = created._links?.base ?? '';
+  const webui = created._links?.webui ?? '';
+  return { id: created.id, title, url: base && webui ? `${base}${webui}` : null };
 });
 
 export const handler = resolver.getDefinitions();

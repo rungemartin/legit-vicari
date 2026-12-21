@@ -22,6 +22,7 @@ import ForgeReconciler, {
   Image,
   Inline,
   Label,
+  Link,
   List,
   ListItem,
   LoadingButton,
@@ -34,6 +35,7 @@ import ForgeReconciler, {
   ModalTransition,
   Pressable,
   SectionMessage,
+  Select,
   Spinner,
   Stack,
   Text,
@@ -105,6 +107,13 @@ const cellPad = xcss({ paddingBlock: 'space.150' });
 // blieben: eine Treppe in jeder Zeile. Erst durch den Klick aus US-23
 // entstanden, vorher war der Name ein schlichter Text.
 const nameButton = xcss({ textAlign: 'left' });
+
+// Abgesetzter Kasten fuer einen Befund im Fliesstext.
+const calloutBox = xcss({ borderRadius: 'radius.medium' });
+
+// Der Bereichswaehler braucht eine Breite: ohne sie schrumpft er im Fuss des
+// Dialogs auf die Breite seines Platzhalters.
+const spacePicker = xcss({ width: '280px' });
 
 const checksFrame = xcss({ width: `${CHECKS_WIDTH}px`, height: `${CHECKS_HEIGHT}px` });
 
@@ -195,15 +204,29 @@ const GAP_REASONS = {
 // Ein Block der Übergabeseite als UI-Kit-Komponenten. Dieselbe Struktur, die
 // renderStorageHtml nach Confluence schreibt, hier für die Vorschau. Eine
 // Quelle, zwei Darstellungen (US-29).
-const HandoverBlock = ({ block }) => {
+const HandoverBlock = ({ block, tone }) => {
   if (block.kind === 'paragraph') {
-    return <Text weight={block.strong ? 'bold' : undefined}>{block.text}</Text>;
+    // Ein hervorgehobener Absatz war fett gesetzter Fliesstext und damit
+    // optisch so stark wie die Abschnittsueberschriften darueber. "None was
+    // found. This is the first gap to close." las sich als Ueberschrift,
+    // obwohl es ein Befund ist. Als abgesetzter Kasten hat es eine eigene
+    // Rolle: nicht Gliederung, nicht Fliesstext, sondern Ergebnis.
+    if (block.strong) {
+      return (
+        <Box backgroundColor="color.background.neutral" padding="space.150" xcss={calloutBox}>
+          <Text weight="medium">{block.text}</Text>
+        </Box>
+      );
+    }
+    return <Text color={tone === 'secondary' ? 'color.text.subtle' : undefined}>{block.text}</Text>;
   }
   if (block.kind === 'list') {
     return (
       <List type="unordered">
         {block.items.map((item, i) => (
-          <ListItem key={i}>{item}</ListItem>
+          <ListItem key={i}>
+            <Text color={tone === 'secondary' ? 'color.text.subtle' : undefined}>{item}</Text>
+          </ListItem>
         ))}
       </List>
     );
@@ -221,14 +244,19 @@ const HandoverBlock = ({ block }) => {
     );
   }
   if (block.kind === 'table') {
+    // Derselbe Rahmen wie die Tabellen auf der Projektseite. Ohne ihn war
+    // diese die einzige Tabelle der App ohne Rahmen, und die Regeln verlangen
+    // ein System ueber alle Flaechen, nicht eines je Flaeche.
     return (
-      <DynamicTable
-        head={{ cells: block.head.map((h, i) => ({ key: `h${i}`, content: h })) }}
-        rows={block.rows.map((row, r) => ({
-          key: `r${r}`,
-          cells: row.map((cell, c) => ({ key: `c${c}`, content: <Text>{cell}</Text> })),
-        }))}
-      />
+      <Box xcss={tableFrame}>
+        <DynamicTable
+          head={{ cells: block.head.map((h, i) => ({ key: `h${i}`, content: h })) }}
+          rows={block.rows.map((row, r) => ({
+            key: `r${r}`,
+            cells: row.map((cell, c) => ({ key: `c${c}`, content: <Text>{cell}</Text> })),
+          }))}
+        />
+      </Box>
     );
   }
   return null;
@@ -265,9 +293,29 @@ const App = () => {
   const [handoverLoading, setHandoverLoading] = useState(false);
   const [handoverError, setHandoverError] = useState(null);
 
+  // Alles, was die Uebergabeseite nach Confluence bringt (US-30).
+  // `created` haelt die angelegte Seite samt Adresse, damit der Knopf danach
+  // nicht erneut anbietet, was schon getan ist.
+  const [spaces, setSpaces] = useState(null);
+  const [space, setSpace] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState(null);
+  const [createError, setCreateError] = useState(null);
+
   const openHandover = () => {
     setHandoverLoading(true);
     setHandoverError(null);
+    // Ein frischer Stand pro Vorschau: eine zuvor angelegte Seite gehoert zu
+    // einem fruheren Aufruf, nicht zu diesem.
+    setCreated(null);
+    setCreateError(null);
+    // Die Bereiche erst hier holen, nicht beim Laden der Seite. Wer die
+    // Vorschau nie oeffnet, loest auch keinen Confluence-Aufruf aus.
+    if (spaces === null) {
+      invoke('listSpaces')
+        .then(setSpaces)
+        .catch(() => setSpaces([]));
+    }
     invoke('getHandoverPage')
       .then(setHandover)
       .catch((cause) => setHandoverError({ detail: errorDetail(cause) }))
@@ -758,7 +806,10 @@ const App = () => {
 
       <ModalTransition>
         {handover && (
-          <Modal onClose={() => setHandover(null)} width="x-large" shouldScrollInViewport>
+          {/* `large` statt `x-large`: bei voller Breite liefen die Absaetze
+              ueber 120 Zeichen, und die Regeln verlangen angenehm begrenzte
+              Zeilen. Die Tabelle braucht nicht mehr. */}
+          <Modal onClose={() => setHandover(null)} width="large" shouldScrollInViewport>
             <ModalBody>
               <Stack space="space.200">
                 <Heading size="large">{handover.title}</Heading>
@@ -767,16 +818,85 @@ const App = () => {
                   <Stack key={section.heading} space="space.100">
                     <Heading size="small">{section.heading}</Heading>
                     {section.blocks.map((block, i) => (
-                      <HandoverBlock key={i} block={block} />
+                      <HandoverBlock key={i} block={block} tone={section.tone} />
                     ))}
                   </Stack>
                 ))}
               </Stack>
             </ModalBody>
             <ModalFooter>
-              <Text color="color.text.subtle">
-                This is a preview. Writing it to Confluence is the next step.
-              </Text>
+              {/* Die primaere Aktion des Dialogs. Vorher stand hier nur ein
+                  Satz, der das Schreiben nach Confluence ankuendigte, und der
+                  Dialog hatte ueberhaupt keine Aktion ausser Schliessen. */}
+              <Stack space="space.100" alignInline="start">
+                {created ? (
+                  <Text>
+                    Created in Confluence: {created.title}.{' '}
+                    {created.url ? (
+                      <Link href={created.url} openNewTab>
+                        Open the page
+                      </Link>
+                    ) : null}
+                  </Text>
+                ) : (
+                  <Inline space="space.100" alignBlock="center" shouldWrap>
+                    <Box xcss={spacePicker}>
+                      <Select
+                        appearance="default"
+                        spacing="compact"
+                        placeholder={spaces === null ? 'Loading spaces…' : 'Choose a space'}
+                        isLoading={spaces === null}
+                        isDisabled={creating}
+                        options={(spaces ?? []).map((sp) => ({
+                          label: `${sp.name} (${sp.key})`,
+                          value: sp.id,
+                        }))}
+                        value={space}
+                        onChange={setSpace}
+                      />
+                    </Box>
+                    <LoadingButton
+                      appearance="primary"
+                      isLoading={creating}
+                      isDisabled={!space}
+                      onClick={() => {
+                        setCreating(true);
+                        setCreateError(null);
+                        invoke('createHandoverPage', {
+                          processId: matrix.points[0]?.processId,
+                          spaceId: space.value,
+                        })
+                          .then(setCreated)
+                          .catch((cause) => setCreateError({ detail: errorDetail(cause) }))
+                          .finally(() => setCreating(false));
+                      }}
+                    >
+                      Create this page in Confluence
+                    </LoadingButton>
+                  </Inline>
+                )}
+
+                {spaces !== null && spaces.length === 0 && !created && (
+                  <Text color="color.text.subtle">
+                    No Confluence space could be read. Vicari creates the page as you, so it can
+                    only write where you could write yourself.
+                  </Text>
+                )}
+
+                {createError && (
+                  <SectionMessage appearance="error" title="The page was not created">
+                    <Stack space="space.100">
+                      <Text>
+                        Nothing was written. The preview above is unchanged, and you can try
+                        another space.
+                      </Text>
+                      {createError.detail && (
+                        <Text color="color.text.subtle">{createError.detail}</Text>
+                      )}
+                    </Stack>
+                  </SectionMessage>
+                )}
+              </Stack>
             </ModalFooter>
           </Modal>
         )}

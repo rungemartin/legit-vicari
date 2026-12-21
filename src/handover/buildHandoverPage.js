@@ -224,7 +224,15 @@ export function buildHandoverPage({ process, breakdown, window, computedAt }) {
   });
 
   // --- Was diese Seite nicht weiss -----------------------------------------
+  //
+  // `tone: 'secondary'` ist eine Angabe fuer die Darstellung, nicht fuer den
+  // Inhalt. Dieser Abschnitt sagt nicht, was zu tun ist, sondern wo die Seite
+  // aufhoert. Gleich laut gesetzt wie die Befunde darueber konkurriert er mit
+  // ihnen; zurueckgenommen bleibt er auffindbar und draengt sich nicht auf.
+  // Weglassen waere falsch: eine Seite, die ihre Grenzen nennt, ist
+  // glaubwuerdiger als eine, die so tut, als habe sie keine.
   sections.push({
+    tone: 'secondary',
     heading: 'What this page does not know',
     blocks: [
       {

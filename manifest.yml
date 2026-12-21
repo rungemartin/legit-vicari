@@ -88,6 +88,26 @@ resources:
     path: src/frontend/index.jsx
   - key: icons
     path: static/icons
+# Zwei Scopes, und beide nur fuer US-30: die Uebergabeseite nach Confluence
+# schreiben. Bis zum 21.12.2026 hatte die App gar keine, und die leere
+# Zustimmungsseite war ihr auffaelligstes Merkmal.
+#
+# `read:space:confluence` ist noetig, weil eine Seite einen Bereich braucht und
+# ein Bereich nur ueber seine Id adressierbar ist. Ohne Lesen keine Auswahl.
+# `write:page:confluence` legt die Seite an.
+#
+# Beide Aufrufe laufen `asUser`, nicht `asApp`: die App kann damit nur dort
+# schreiben, wo der angemeldete Mensch es selbst duerfte. Mit `asApp` haette
+# sie Rechte, die niemand ihr einzeln gegeben hat, und die Seite truege einen
+# App-Namen als Autor statt den des Menschen, der sie angelegt hat.
+#
+# Was weiterhin fehlt und fehlen soll: jeder Lesezugriff auf Jira. Die App
+# rechnet aus dem mitgelieferten Datensatz und liest keine Instanzdaten.
+permissions:
+  scopes:
+    - read:space:confluence
+    - write:page:confluence
+
 app:
   runtime:
     name: nodejs24.x
