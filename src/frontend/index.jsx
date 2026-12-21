@@ -120,6 +120,19 @@ const calloutBox = xcss({ borderRadius: 'radius.medium' });
 // Dialogs auf die Breite seines Platzhalters.
 const spacePicker = xcss({ width: '280px' });
 
+// Die Datenquelle ist kein Zustand, der Aufmerksamkeit verlangt, sondern eine
+// Dauereigenschaft. Als SectionMessage war sie das lauteste Element der Seite
+// und uebertoente den Befund darueber, der die eigentliche Aussage ist. Ein
+// ruhiger Rahmen statt einer Meldung: erkennbar als zusammengehoerig, aber
+// ohne Alarmfarbe. Meldungen bleiben dem vorbehalten, was wirklich eine ist.
+const sourceBox = xcss({
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border',
+  borderRadius: 'radius.large',
+  padding: 'space.200',
+});
+
 const checksFrame = xcss({ width: `${CHECKS_WIDTH}px`, height: `${CHECKS_HEIGHT}px` });
 
 // Der Rahmen um die Matrix.
@@ -150,7 +163,7 @@ const proseWidth = xcss({ maxWidth: `${MATRIX_WIDTH}px` });
 // Die Tabelle nimmt sonst jede Breite, die der Monitor hergibt. Auf einem
 // grossen Schirm standen Prozessname und Ausfuehrungen so weit auseinander,
 // dass das Auge die Zeile verliert, und die Flaeche schwamm in weissem Raum.
-const pageWidth = xcss({ maxWidth: '1200px' });
+const pageWidth = xcss({ maxWidth: `${MATRIX_WIDTH}px` });
 
 // Ein zurueckhaltender Rahmen um jede Tabelle.
 //
@@ -675,23 +688,19 @@ const App = () => {
 
           Die Box erscheint nur bei Demodaten. Mit Live-Daten gaebe es nichts
           zu kennzeichnen, und der Schalter waere dann bedienbar. */}
+      {/* Die Datenquelle: ein ruhiger Kasten, kein Banner. Reihenfolge nach
+          Wichtigkeit fuer den Leser: woher die Zahlen kommen, dann der
+          Schalter, dann die Einzelheiten des Laufs. Die Zeile mit Fenster und
+          Zaehlungen gehoert hierher, denn sie beschreibt die Quelle und
+          nicht das Ergebnis. */}
       <Box xcss={proseWidth}>
-        <SectionMessage
-          appearance={matrix.source === 'demo' ? 'information' : 'discovery'}
-          title={matrix.source === 'demo' ? 'Demo data' : `Live data from ${matrix.projectKey}`}
-        >
+        <Box xcss={sourceBox}>
           <Stack space="space.150">
-            {matrix.source === 'demo' ? (
-              <Text>
-                The bundled demo dataset. The scoring is the same either way: only where the
-                numbers come from differs. Switch to live mode to run it against this project.
-              </Text>
-            ) : (
-              <Text>
-                Read from this instance, computed {matrix.ageWording}. The scoring code is the
-                same one the demo dataset runs through.
-              </Text>
-            )}
+            <Text weight="bold">
+              {matrix.source === 'demo'
+                ? 'Demo data, bundled with the app'
+                : `Live data from ${matrix.projectKey}, read ${matrix.ageWording}`}
+            </Text>
 
             <Inline space="space.100" alignBlock="center">
               <Toggle
@@ -711,29 +720,24 @@ const App = () => {
             )}
 
             {matrix.source === 'demo' ? (
-              <Text color="color.text.subtle">
-                12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
-                {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
-                {asDate(matrix.computedAt)}
-              </Text>
+              <Stack space="space.050">
+                <Text color="color.text.subtle">
+                  12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
+                  {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score,
+                  computed {asDate(matrix.computedAt)}
+                </Text>
+                <Text color="color.text.subtle">
+                  The scoring is the same either way. Only where the numbers come from differs.
+                </Text>
+              </Stack>
             ) : (
-              /* Was der Lauf tatsaechlich getan hat. Diese Zeile ist der
-                 Unterschied zwischen einer Behauptung und einem Beleg: sie
-                 nennt die Zahlen, an denen sich nachrechnen laesst, ob
-                 wirklich gelesen wurde. */
-              <Text color="color.text.subtle">
-                {runWording(matrix)}
-              </Text>
+              /* Was der Lauf getan hat. Der Beleg dafuer, dass gelesen wurde. */
+              <Text color="color.text.subtle">{runWording(matrix)}</Text>
             )}
           </Stack>
-        </SectionMessage>
+        </Box>
       </Box>
 
-      {/* Die Steuerung des Laufs steht neben der Meldung, nicht darin.
-          SectionMessage ist fuer einen Absatz gedacht, und ein Bedienfeld
-          darin hat die Seite weiss werden lassen: kein Fehler in der
-          Konsole, weil das Forge-Frame cross-origin ist, also auch keine
-          Spur. Ein interaktives Feld gehoert ohnehin nicht in eine Meldung. */}
       {liveChecked && !liveLookupDone && (
         <Box xcss={proseWidth}>
           <Text color="color.text.subtle">Looking for an earlier reading…</Text>

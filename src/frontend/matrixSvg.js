@@ -25,11 +25,20 @@ import { CHECK_ORDER, CHECK_WORDING, checksWording } from '../model/coverageWord
 
 export { CHECK_ORDER, CHECK_WORDING, checksWording };
 
-export const MATRIX_WIDTH = 900;
+// Eine Breite fuer alles: Matrix, Fliesstext und Tabelle teilen sich dasselbe
+// Mass, damit die Seite eine Kante hat statt drei.
+export const MATRIX_WIDTH = 1200;
 
 const W = MATRIX_WIDTH;
-const H = 500;
-const PAD = { top: 28, right: 34, bottom: 62, left: 76 };
+// Die Hoehe waechst mit der Breite. Bliebe sie bei 500, waere die Zeichen-
+// flaeche 2,7 zu 1 statt 1,9 zu 1, und der gefaehrliche Quadrant wuerde zu
+// einem flachen Band. Beide Achsen laufen von 0 bis 100 Prozent: wer sie
+// unterschiedlich staucht, laesst dieselbe Verschiebung auf der einen Achse
+// groesser aussehen als auf der anderen.
+export const MATRIX_HEIGHT = 655;
+const H = MATRIX_HEIGHT;
+export const MATRIX_PAD = { top: 28, right: 34, bottom: 62, left: 76 };
+const PAD = MATRIX_PAD;
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 

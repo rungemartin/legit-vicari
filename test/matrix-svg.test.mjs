@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  MATRIX_WIDTH,
+  MATRIX_HEIGHT,
+  MATRIX_PAD,
   renderMatrixSvg,
   matrixDataUri,
   layoutPoints,
@@ -104,13 +107,29 @@ test('Das Auseinanderruecken verschiebt Punkte nur wenig', () => {
   // Die Lage ist die Aussage. Verschoben wird, damit nichts verdeckt wird,
   // nicht um ein huebscheres Bild zu bekommen. Mehr als der groesste
   // Punktdurchmesser waere keine Darstellungsfrage mehr.
-  const W = 900;
-  const PAD = { top: 28, right: 34, bottom: 62, left: 76 };
-  const plotW = W - PAD.left - PAD.right;
-  const plotH = 500 - PAD.top - PAD.bottom;
+  // Masse aus der Quelle, nicht abgeschrieben: eine abgeschriebene Zahl
+  // bricht den Test, sobald sich das Layout aendert, und sagt dann nichts
+  // ueber die Sache aus, die er pruefen soll.
+  const plotW = MATRIX_WIDTH - MATRIX_PAD.left - MATRIX_PAD.right;
+  const plotH = MATRIX_HEIGHT - MATRIX_PAD.top - MATRIX_PAD.bottom;
+  const PAD = MATRIX_PAD;
+  // Zwei Dinge verschieben einen Punkt, und nur eines davon prueft dieser
+  // Test. Ein Punkt in der Ecke wird in den Rahmen hineingezogen, damit er
+  // nicht halb heraushaengt, und das ist kein Auseinanderruecken, sondern
+  // eine Randbedingung. Verglichen wird deshalb mit der bereits in den
+  // Rahmen geholten Sollposition.
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   for (const { p, cx, cy, r } of layoutPoints(matrix.points)) {
-    const wantX = PAD.left + p.concentration * plotW;
-    const wantY = PAD.top + (1 - p.coverage) * plotH;
+    const wantX = clamp(
+      PAD.left + p.concentration * plotW,
+      PAD.left + r,
+      PAD.left + plotW - r,
+    );
+    const wantY = clamp(
+      PAD.top + (1 - p.coverage) * plotH,
+      PAD.top + r,
+      PAD.top + plotH - r,
+    );
     assert.ok(
       Math.hypot(cx - wantX, cy - wantY) <= 2 * r + 6,
       `${p.label} wurde zu weit verschoben`,
