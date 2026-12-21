@@ -37,7 +37,11 @@ test('Ein Vorgangsschluessel mit Schraegstrich wird maskiert und bleibt harmlos'
   const key = 'US-1/../../admin';
   const path = `/rest/api/3/issue/${encodeURIComponent(key)}/changelog?startAt=0`;
   assert.ok(isAcceptable(path), path);
-  assert.ok(!path.includes('..'), path);
+  // Entscheidend ist nicht, dass die Zeichen `..` fehlen, sondern dass der
+  // Schraegstrich maskiert ist: dadurch bleibt der ganze Wert ein einziges
+  // Pfadsegment und kann keinen Aufstieg bilden.
+  assert.ok(!path.slice('/rest/api/3/issue/'.length).startsWith('US-1/'), path);
+  assert.ok(path.includes('%2F'), path);
 });
 
 test('Ein Bereichsname mit Schraegstrich bleibt harmlos', () => {
