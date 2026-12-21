@@ -1090,11 +1090,14 @@ const App = () => {
                     {asShare(detail.holderTimeCoverage)} of the total runtime could be attributed
                     to a person.
                   </Text>
-                  {detail.automationShare > 0 && (
+                  {(detail.automationHeldShare ?? detail.automationShare) > 0 && (
                     <Text color="color.text.subtle">
-                      {asShare(detail.automationShare)} of the work was done by automation. A
-                      mostly automated process is not a one-person dependency, but it is not an
-                      understood process either.
+                      App or agent accounts held the work items for{' '}
+                      {asShare(detail.automationHeldShare ?? detail.automationShare)} of their
+                      runtime, and that time belongs to no person. Held time is possession, not
+                      effort: a work item parked on an agent accrues time without work being done.
+                      A mostly automated process is not a one-person dependency, but it is not an
+                      understood process either, and the share above rests on whatever is left.
                     </Text>
                   )}
                   {detail.degraded && (
@@ -1109,6 +1112,12 @@ const App = () => {
               </Stack>
             </ModalBody>
             <ModalFooter>
+              {matrix.source === 'live' && (
+                <Text color="color.text.subtle">
+                  The handover page is built from the bundled dataset in this version. Switch to
+                  demo data to draft one.
+                </Text>
+              )}
               <Button appearance="subtle" onClick={() => setDetail(null)}>
                 Close
               </Button>
@@ -1118,6 +1127,12 @@ const App = () => {
               <LoadingButton
                 appearance="primary"
                 isLoading={handoverLoading}
+                // Die Uebergabeseite wird aus dem mitgelieferten Datensatz
+                // gebaut. Fuer einen Prozess aus einer Live-Lesung gibt es
+                // dort keine Entsprechung, und der Aufruf scheitert mit
+                // "Unknown process". Ein Knopf, der sicher scheitert, ist
+                // schlechter als keiner.
+                isDisabled={matrix.source === 'live'}
                 onClick={() => {
                   const processId = detail.processId;
                   setDetail(null);

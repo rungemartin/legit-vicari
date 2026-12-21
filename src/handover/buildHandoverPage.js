@@ -133,6 +133,20 @@ export function buildHandoverPage({ process, breakdown, window, computedAt }) {
       ),
     );
   }
+  // Wohin die uebrige Zeit ging. Ohne diesen Satz steht in der Seite, dass
+  // kaum etwas einer Person zuzuordnen war, und der Leser erfaehrt nie,
+  // warum. Die Antwort ist oft: sie lag bei einer Maschine.
+  if (s.automationShare > 0) {
+    why.push(
+      para(
+        `App or agent accounts held the work items for ${percent(s.automationShare)} of their ` +
+          `runtime, and that time belongs to no person. Held time is possession, not effort: a ` +
+          `work item parked on an agent accrues time without work being done. A mostly automated ` +
+          `process is not a dependency on one person, but it is not an understood process ` +
+          `either, and whoever understands the automation is the dependency worth naming below.`,
+      ),
+    );
+  }
   if (s.degraded) {
     why.push(
       para(

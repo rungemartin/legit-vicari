@@ -216,3 +216,45 @@ test('Kein Akteurs-Schlüssel erreicht Seite, HTML oder Fläche', () => {
     'eine lange Hex-Kette steht in der Ausgabe',
   );
 });
+
+test('Die Seite sagt, wohin die Zeit ging, wenn Automation sie hielt', () => {
+  // Ohne diesen Satz steht in der Seite, dass kaum etwas einer Person
+  // zuzuordnen war, und der Leser erfaehrt nie warum.
+  const process = {
+    id: 'rt-auto',
+    label: 'Mostly automated',
+    executions: dataset.processes[0].executions,
+    docs: [],
+    deputyNamed: false,
+    slaOrCompliance: false,
+    impactOnFailure: 'medium',
+    automationShare: 0.99,
+  };
+  const breakdown = scoreProcess(process, dataset.window, cohort);
+  const page = buildHandoverPage({
+    process,
+    breakdown,
+    window: dataset.window,
+    computedAt: '2026-12-21T12:00:00.000Z',
+  });
+  const why = page.sections.find((s) => s.heading === 'Why this process was flagged');
+  const text = JSON.stringify(why);
+  assert.ok(text.includes('held the work items'), text.slice(0, 200));
+  assert.ok(text.includes('possession, not effort'), text.slice(0, 200));
+});
+
+test('Ohne Automation steht der Satz nicht in der Seite', () => {
+  const process = {
+    ...dataset.processes[0],
+    automationShare: 0,
+  };
+  const breakdown = scoreProcess(process, dataset.window, cohort);
+  const page = buildHandoverPage({
+    process,
+    breakdown,
+    window: dataset.window,
+    computedAt: '2026-12-21T12:00:00.000Z',
+  });
+  const why = page.sections.find((s) => s.heading === 'Why this process was flagged');
+  assert.ok(!JSON.stringify(why).includes('possession, not effort'));
+});
