@@ -895,9 +895,9 @@ const App = () => {
                   <SectionMessage appearance="warning" title="The spaces could not be read">
                     <Stack space="space.100">
                       <Text>
-                        This usually means the app was deployed with the new permissions but the
-                        installation was not upgraded yet. Run forge install --upgrade and accept
-                        the two Confluence permissions.
+                        Vicari is installed in Jira. Writing this page needs it connected to
+                        Confluence as well, which a site administrator does once. Everything else
+                        on this page works without it.
                       </Text>
                       {spacesError.detail && (
                         <Text color="color.text.subtle">{spacesError.detail}</Text>

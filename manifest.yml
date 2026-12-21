@@ -114,3 +114,22 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/b2e81e80-b141-4cec-a3ac-8a66ff3df0e5
+  # Jira ist Pflicht, Confluence ist optional (US-30).
+  #
+  # Ohne diese Erklaerung bleibt die App eine reine Jira-App, und jeder
+  # Confluence-Aufruf endet mit 403: authentifiziert, aber ohne Recht. Genau
+  # das war am 21.12. der Fall, und die Logs sagten es in einer Zeile, waehrend
+  # `forge install --upgrade` meldete, die Site sei auf dem neuesten Stand.
+  #
+  # `confluence.required: false` ist Absicht und kostet einen Schritt: ein
+  # Administrator muss die App nach der Installation ausdruecklich mit
+  # Confluence verbinden. Auf Pflicht zu setzen waere bequemer und falsch, denn
+  # dann liesse sich die App ohne Confluence gar nicht erst installieren,
+  # obwohl ihr Kern, die Rangliste und die Matrix, Confluence nirgends braucht.
+  # Wer die Uebergabeseite nicht nach Confluence schreiben will, soll die App
+  # trotzdem benutzen koennen.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
