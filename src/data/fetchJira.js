@@ -213,16 +213,25 @@ export async function fetchProcessInputs({
   // aus wie ein Mensch mit einem Kopfmonopol. Die Zahl steht deshalb in den
   // Diagnosedaten und damit auf der Seite.
   const accountTypes = {};
-  const seen = (type) => {
-    const key = type ?? 'unknown';
+  let unassigned = 0;
+  // Nur vorhandene Konten zaehlen. Ein fehlender Bearbeiter ist kein
+  // unbekannter Kontotyp, sondern ein unzugewiesener Vorgang, und den als
+  // "unknown" zu fuehren liest sich wie ein Konto, das die App nicht
+  // einordnen kann. Das ist ein Befund fuer sich und steht getrennt.
+  const seen = (account) => {
+    if (!account) {
+      unassigned += 1;
+      return;
+    }
+    const key = account.accountType ?? 'no account type';
     accountTypes[key] = (accountTypes[key] ?? 0) + 1;
   };
   for (const { issue, changelog } of items) {
-    seen(issue.fields?.assignee?.accountType);
+    seen(issue.fields?.assignee);
     const histories = Array.isArray(changelog)
       ? changelog
       : (changelog?.histories ?? changelog?.values ?? []);
-    for (const history of histories) seen(history?.author?.accountType);
+    for (const history of histories) seen(history?.author);
   }
 
   const groupedBy = requestTypeFieldId ? 'requestType' : 'issueType';
@@ -266,6 +275,7 @@ export async function fetchProcessInputs({
       groupedBy,
       accountTypes,
       appAccountTypes: APP_ACCOUNT_TYPES,
+      unassignedActors: unassigned,
       statusCategoryCount: Object.keys(statusCategories).length,
     },
   };
