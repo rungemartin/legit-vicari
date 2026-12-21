@@ -293,6 +293,11 @@ const App = () => {
   const [liveChecked, setLiveChecked] = useState(false);
   const [liveError, setLiveError] = useState(null);
   const [recomputing, setRecomputing] = useState(false);
+  // Ob schon nachgesehen wurde, ob ein Lauf abgelegt ist. Die Regeln sagen:
+  // einen Erstnutzungszustand erst zeigen, wenn das Laden bestaetigt hat,
+  // dass nichts da ist. Ohne das blitzt das Einrichtungsfeld auf und wird
+  // vom gespeicherten Lauf wieder verdraengt.
+  const [liveLookupDone, setLiveLookupDone] = useState(false);
   // Das Projekt, in dem die Seite steht. Kommt aus dem Kontext, nicht aus
   // einer Eingabe: es gibt genau eines, und danach zu fragen waere eine
   // Frage, deren Antwort die App schon kennt.
@@ -424,7 +429,8 @@ const App = () => {
           setMatrix(run);
         }
       })
-      .catch((cause) => setLiveError({ detail: errorDetail(cause) }));
+      .catch((cause) => setLiveError({ detail: errorDetail(cause) }))
+      .finally(() => setLiveLookupDone(true));
   };
 
   const switchToDemo = () => {
@@ -728,7 +734,13 @@ const App = () => {
           darin hat die Seite weiss werden lassen: kein Fehler in der
           Konsole, weil das Forge-Frame cross-origin ist, also auch keine
           Spur. Ein interaktives Feld gehoert ohnehin nicht in eine Meldung. */}
-      {liveChecked && (
+      {liveChecked && !liveLookupDone && (
+        <Box xcss={proseWidth}>
+          <Text color="color.text.subtle">Looking for an earlier reading…</Text>
+        </Box>
+      )}
+
+      {liveChecked && liveLookupDone && (
         <Box xcss={proseWidth}>
           <Stack space="space.100">
             <Inline space="space.100" alignBlock="center">
