@@ -314,6 +314,7 @@ const App = () => {
   // Diagnose des Select-Absturzes: je Knopf eine Variante, je Variante genau
   // eine Variable anders. Was kracht, ist die Ursache.
   const [variant, setVariant] = useState(null);
+  const [runDump, setRunDump] = useState(null);
   // Das Projekt, in dem die Seite steht. Kommt aus dem Kontext, nicht aus
   // einer Eingabe: es gibt genau eines, und danach zu fragen waere eine
   // Frage, deren Antwort die App schon kennt.
@@ -787,8 +788,29 @@ const App = () => {
               >
                 F setMatrix
               </Button>
+              {/* Der Inhalt des Laufs im Klartext. Kann nicht abstuerzen, es
+                  ist nur eine Zeichenkette. */}
+              <Button
+                onClick={() =>
+                  invoke('getStoredRun')
+                    .then((r) => setRunDump(r === null ? 'no run' : JSON.stringify(r).slice(0, 1400)))
+                    .catch((e) => setRunDump(`failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                G show run
+              </Button>
+              <Button
+                onClick={() =>
+                  invoke('clearStoredRun')
+                    .then(() => setRunDump('run cleared'))
+                    .catch((e) => setRunDump(`failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                H clear run
+              </Button>
             </Inline>
             <Text color="color.text.subtle">{`showing: ${variant ?? 'nothing'}`}</Text>
+            {runDump && <Text color="color.text.subtle">{runDump}</Text>}
 
             {/* A: nackter Select, echte Optionen, direktes Kind des Stacks. */}
             {variant === 'A' && (

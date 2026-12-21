@@ -22,7 +22,7 @@ import { buildDocRefsForProcesses } from '../data/fetchConfluence.js';
 import { loadCoverageInput, saveCoverageInput } from '../storage/coverageInput.js';
 import { pseudonymizeAccountId } from '../data/pseudonymize.js';
 import { createResultStorage } from '../storage/forgeStorage.js';
-import { saveRun, loadRun, ageWording, isStale } from '../storage/results.js';
+import { saveRun, loadRun, clearRun, ageWording, isStale } from '../storage/results.js';
 import { installationSalt } from '../storage/salt.js';
 
 const resolver = new Resolver();
@@ -344,3 +344,6 @@ resolver.define('getCoverageInput', async ({ payload }) => {
   await assertCanViewProject(projectKey);
   return loadCoverageInput(createResultStorage(), projectKey);
 });
+
+// Notausgang und Diagnosehilfe: einen abgelegten Lauf wieder entfernen.
+resolver.define('clearStoredRun', async () => clearRun(createResultStorage()));
