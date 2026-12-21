@@ -9,10 +9,11 @@ modules:
       icon: resource:icons;nav.svg
   # US-31: Agent und Action fuer die Frage nach ungesicherten Prozessen.
   #
-  # Kein `permissions`-Block, und das ist kein Versehen. Die Action ruft keine
-  # Produkt-API auf, sie liest denselben mitgelieferten Datensatz wie die
-  # Projektseite. Damit bleibt die App bei null Scopes und die Zustimmungsseite
-  # leer, worauf PRIVACY.md und JUDGES.md sich berufen.
+  # Kein eigener `permissions`-Block, und das ist kein Versehen. Die Action ruft
+  # keine Produkt-API auf, sie liest denselben mitgelieferten Datensatz wie die
+  # Projektseite. Der Agent braucht deshalb keinen einzigen Scope zusaetzlich zu
+  # denen, die die Projektseite ohnehin anfordert. Stand 21.12.2026 sind das
+  # fuenf, aufgeschluesselt in PRIVACY.md.
   rovo:agent:
     - key: vicari-agent
       name: Vicari

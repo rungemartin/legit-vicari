@@ -15,18 +15,28 @@ haette den Widerspruch in einer Minute gefunden, und dann steht nicht nur die
 Funktionsliste in Frage, sondern jede Zahl im Text. Alles Ungebaute steht
 deshalb jetzt unter "What's next".
 
+**Fassung vom 21.12.2026.** Live-Daten, die Confluence-Suche und das Schreiben
+der Uebergabeseite sind seitdem gebaut und stehen nicht mehr unter
+"What's next". Dafuer sind fuenf Scopes dazugekommen, und die Behauptung "null
+Berechtigungen" ist ueberall raus. Neu im Text: wie die App KI-Agenten von
+Menschen trennt.
+
 ## Metadaten
 
 - Titel: Vicari
 - Hackathon: Codegeist 2026: Build with context. Ship with confidence.
 - Oeffentliche URL: https://devpost.com/software/understudy-p1iqv8 (traegt noch den alten Projektnamen)
-- Built with: forge, atlassian, jira, ui-kit, javascript, typescript, node.js
+- Built with: forge, atlassian, jira, confluence, rovo, ui-kit, javascript, typescript, node.js
 - Try it out: https://github.com/rungemartin/legit-vicari/blob/main/JUDGES.md
+- Elevator pitch: Who closes a ticket is rarely who holds the knowledge. Vicari ranks the service processes that depend on one person with no safety net, and drafts the handover page before they leave.
+- Kategorie: Apps for Business Teams
+- Bonuspreis: nur Best Agents
 - Demo video: offen, Pflichtfeld
 - Bildergalerie: offen
 
-**Built with:** `confluence`, `react` und `rovo` sind raus. Confluence wird
-nicht gelesen, UI Kit ist nicht React, und es gibt keinen Rovo-Agenten.
+**Built with:** `react` bleibt raus, UI Kit ist nicht React. `confluence` und
+`rovo` sind drin: die App liest Confluence-Seiten, schreibt die Uebergabeseite
+dorthin und bringt einen Rovo-Agenten mit.
 
 ## Inspiration
 
@@ -42,32 +52,30 @@ and nothing in their tooling tells them which ones.
 
 ## What it does
 
-Vicari scores service processes on two axes. In this version it scores the ten
-processes in the bundled demo dataset, not the request types in your own Jira
-Service Management project. Why that is deliberate is the first item under
-"Challenges we ran into".
+Vicari scores service processes on two axes, over twelve months of execution
+history. It opens on a bundled demonstration dataset, and a switch on the page
+recomputes everything from the live Jira project it is sitting in.
 
 **Concentration** measures how heavily execution depends on a single person.
 Not by counting who was the assignee when the work item closed, but by how much
-of each work item's lifetime a person actually held it. In a live instance
-those holding periods come from the Jira changelog; that reader is specified and
-not built, and in this version they ship with the dataset. The two readings
-differ more than you would expect, and that
+of each work item's lifetime a person actually held it, reconstructed from the
+Jira changelog. The two readings differ more than you would expect, and that
 difference is the point. In the bundled dataset, `Database access and
 permissions` reads 25 percent by assignee and 90 percent by handling time.
 `Employee offboarding` is the sharper case, and the interface states it rather
 than printing a number: *Never assigned*. No work item in that process was ever
 assigned to anyone, so there is no assignee reading to compare against and no
-holding time to measure at all. The score
-falls back to who appears in the changelog, the row is marked as thin data, and
-the number is offered as an indication rather than a measurement.
+holding time to measure at all. The score falls back to who appears in the
+changelog, the row is marked as thin data, and the number is offered as an
+indication rather than a measurement.
 
 **Coverage** measures protection through five checks: documentation exists, it
 has been reviewed in the last twelve months, it is actually executable (steps,
 responsibilities, required systems), a second person carried a meaningful share
-of the work, and a deputy is named. On the bundled dataset those five run over
-documentation fields that ship with each process. Looking the documents up in
-Confluence is specified and not built.
+of the work, and a deputy is named. On live data the first three run against
+Confluence pages found through a ladder of three rules, and a page matched only
+by its title is labelled a guess rather than a link. The two checks no document
+can answer are asked of the user and stored alongside the process.
 
 Both are weighted by criticality: volume, SLA or compliance flag, and impact on
 failure. The result is a matrix where the dangerous quadrant is visible at a
@@ -77,30 +85,43 @@ The surprise is usually a process that runs four times a year. Rare processes
 never get documented because nobody feels the pain often enough, and they are
 invisible in every volume dashboard. Vicari ranks them where they belong.
 
-One click then turns the riskiest process into a handover document: why the
-process was flagged, who is involved, what documentation exists, what is
-missing, and what to do about each gap. The score is the diagnosis, the
-handover document is the treatment. In this version the document opens as a
-preview inside the app. Writing it to Confluence is the next step, and it is
-the only part of that flow that is missing.
+**Agents break the usual reading, and the app says so.** When an AI agent or an
+automation rule holds work items, every assignee statistic reports a machine as
+the owner of the knowledge, and a process can look covered when it is not.
+Vicari separates the two: accounts of type `app` are kept out of the human
+concentration figure and reported separately as the share of handling time an
+automation held. Held is not done. A work item parked on an agent for three
+weeks is possession, not effort, and the app labels it that way rather than
+calling the process automated.
+
+One click turns a process into a handover document: why it was flagged, who is
+involved, what documentation exists, what is missing, and what to do about each
+gap. The page is written into a Confluence space the user picks. The score is
+the diagnosis, the handover document is the treatment. In this version that
+button works on the demonstration dataset; rebuilding the same input from a
+stored live run is the one piece of the flow that is not finished, and it is
+ticketed.
 
 Vicari deliberately evaluates processes, not people. "This process is
 unprotected" is actionable. "This person is a risk" is a works council problem.
-The app never stores names. It works on opaque actor keys, and the handover
-document leaves a column blank for a human to fill in. The app names the
-process, the human names the person.
+The app never stores names. It works on pseudonymous actor keys derived with a
+per installation salt, and the handover document leaves a column blank for a
+human to fill in. The app names the process, the human names the person.
 
 ## How we built it
 
-A Forge app with a `jira:projectPage` module, built on UI Kit, asking for no
-permissions at all. Its manifest declares no scopes and no network egress, so
-the Forge platform will not let it read, write or send anything. The demo
-dataset is part of the bundle.
+A Forge app with a `jira:projectPage` module and a `rovo:agent`, built on UI
+Kit. It asks for five permissions: read Jira work items, view Confluence
+spaces, view Confluence pages, create and update Confluence pages, and app
+storage. Each one exists because a named feature needs it, and `PRIVACY.md`
+maps every permission to the feature that uses it. There is no network egress:
+the app talks to Jira and Confluence and to nothing else. The demo dataset is
+part of the bundle.
 
 The architecture is split along one line: everything that computes is pure.
 `src/scoring/` has no network access, no Jira calls and no `@forge/*` imports.
-Whatever loads the data hands it typed input and gets numbers back; today that
-is the demo loader, and a live reader would take the same place. That is what makes
+Whatever loads the data hands it typed input and gets numbers back; the demo
+loader and the live Jira reader both take that same place. That is what makes
 the whole model testable without a Jira site at all, and it is why the test
 suite runs in under a second.
 
@@ -164,7 +185,7 @@ thin data, when a documentation link is a guess, when a process cannot be
 scored at all, and, in the handover document, which questions only a human can
 answer. Confidence is cheap to render and expensive to be wrong about.
 
-**150 tests, in two layers.** The oracle checks the numbers against values
+**309 tests, in two layers.** The oracle checks the numbers against values
 derived from the specification. A second layer checks properties that must hold
 whatever the numbers are: intervals without gaps or overlaps, no actor key ever
 reaching the interface, generated Confluence markup escaping everything that
@@ -189,22 +210,23 @@ to someone who wants a ranking.
 
 ## What's next for Vicari
 
-**Live data.** Jira REST for work items and changelog history, with assignment
-intervals reconstructed per work item, app and bot accounts filtered out and
-reported separately as an automation share, and the resolution timestamp taken
-from the status transition rather than the resolution field. Confluence REST
-for documentation discovery along the three rule ladder, and metadata per
-article. A scheduled trigger for the computation with results cached in Forge
-key value storage, because scoring thousands of work items does not belong in a
-page load. All of this is specified and ticketed, and none of it is built.
+**The handover document for a live process.** The button writes a real
+Confluence page from the demonstration dataset. The live path needs the process
+input rebuilt from the stored run, and that is the one part of the flow that is
+not finished.
 
-**The handover document into Confluence.** The template, the button and the
-generated storage format already exist and are tested. What is missing is the
-write itself and the scope that goes with it.
+**A scheduled trigger**, so the computation runs overnight instead of on a
+button press. The results are already cached in key value storage; what is
+missing is the trigger that fills the cache without a person waiting for it.
 
-**A Rovo agent**, so a team lead can ask which processes are unprotected
-instead of opening a page, and **Teamwork Graph**, both for cross tool signals
-and for writing the risk finding back into the graph.
+**A Rovo action against live data.** The agent answers today from the bundled
+dataset and says so in its first sentence. Pointing it at a stored live run is
+a small step and deliberately not taken under time pressure.
+
+**Teamwork Graph**, for cross tool signals. A person who never touches a work
+item but answers every question about the process in chat is invisible to
+Vicari today. This was specified, ticketed and then declined for this
+submission rather than half built.
 
 **Three more signal dimensions** that are designed and out of scope for the
 hackathon build: mention concentration in comments, which finds the silent
