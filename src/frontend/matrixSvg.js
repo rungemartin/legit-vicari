@@ -18,6 +18,13 @@
 // hochskaliertes SVG zieht seine Schriften mit, und aus 11 Pixel werden auf
 // voller Seitenbreite 24: das sah aus wie ein Plakat. Deshalb Festbreite, und
 // die Image-Komponente bekommt dieselbe Zahl.
+// Die Worte der fünf Prüfungen stehen in einem geteilten Modul, weil der
+// Rovo-Agent dieselben braucht (US-31). Hier nur weitergereicht, damit die
+// Oberfläche ihre Importe an einer Stelle hat.
+import { CHECK_ORDER, CHECK_WORDING, checksWording } from '../model/coverageWording.js';
+
+export { CHECK_ORDER, CHECK_WORDING, checksWording };
+
 export const MATRIX_WIDTH = 900;
 
 const W = MATRIX_WIDTH;
@@ -299,22 +306,6 @@ const MARKER_MAX_RADIUS = 11;
 // Gefuellt heisst erfuellt, leer heisst nicht erfuellt. Kein Rot: das Fehlen
 // einer Pruefung ist ein Befund, kein Alarm, und die Zeile traegt ihre
 // Dringlichkeit schon im Risikowert.
-export const CHECK_ORDER = [
-  'docExists',
-  'docReviewedWithin12Months',
-  'docExecutable',
-  'multipleExecutors',
-  'deputyNamed',
-];
-
-export const CHECK_WORDING = {
-  docExists: 'documentation exists',
-  docReviewedWithin12Months: 'reviewed in the last twelve months',
-  docExecutable: 'executable',
-  multipleExecutors: 'a second person carries a share',
-  deputyNamed: 'a deputy is named',
-};
-
 const CHECK_BOX = 13;
 const CHECK_GAP = 4;
 export const CHECKS_WIDTH = CHECK_ORDER.length * CHECK_BOX + (CHECK_ORDER.length - 1) * CHECK_GAP;
@@ -341,14 +332,6 @@ export function coverageChecksSvg(checks) {
 
 export function coverageChecksDataUri(checks) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coverageChecksSvg(checks))}`;
-}
-
-// Nennt die fehlenden Pruefungen beim Namen. Ohne diesen Satz muesste ein
-// Leser die Reihenfolge aus dem Erklaertext abzaehlen.
-export function checksWording(checks) {
-  const missing = CHECK_ORDER.filter((n) => !checks?.[n]).map((n) => CHECK_WORDING[n]);
-  if (missing.length === 0) return 'All five safety checks are met.';
-  return `Missing: ${missing.join(', ')}.`;
 }
 
 export function gapMarkerSvg(rank) {
