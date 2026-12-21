@@ -1,23 +1,42 @@
 # Privacy policy
 
 **App:** Vicari
-**Last updated:** 20 December 2026
+**Last updated:** 21 December 2026
 
 ## Short version
 
-This version of Vicari does not read, transmit or store any personal data. It
-does not read your Jira or Confluence content at all. It ships with a synthetic
+Vicari does not read your Jira or Confluence content. It ships with a synthetic
 demo dataset and displays that.
+
+It asks for two Confluence permissions, and for one reason only: when you press
+a button, it writes a handover page into a space you choose. It writes nothing
+otherwise and reads nothing from your instance.
 
 ## What the app can access
 
-**Nothing. Vicari requests no permissions at all.**
+Two Confluence permissions, both for the handover page:
 
-Its manifest declares no scopes and no external network egress. The Forge
-platform enforces both: an app can only call what its manifest declares, so an
-app that declares nothing can read nothing, write nothing and send nothing. You
-can verify this in `manifest.yml` in the public repository, and on the consent
-screen when you install it.
+- `read:space:confluence`, to list the spaces you can write to, so that you can
+  pick one. A page needs a space, and a space is addressable only by its id.
+- `write:page:confluence`, to create that page.
+
+That is the whole list. **No Jira scope, so the app cannot read your work
+items**, and no external network egress, so nothing can leave Atlassian's
+infrastructure. The Forge platform enforces this: an app can only call what its
+manifest declares. You can verify it in `manifest.yml` in the public repository,
+and on the consent screen when you install it.
+
+Both calls run as **you**, not as the app. Vicari can therefore only write where
+you could write yourself, and the created page carries you as its author. Using
+app permissions instead would have given it rights nobody granted it
+individually.
+
+Nothing happens without a person pressing a button and choosing a space. There
+is no background job and no scheduled run in this version.
+
+Confluence is optional. The app declares Jira as required and Confluence as
+optional, so it installs on a Jira-only site and the handover page simply stays
+a preview there.
 
 ## What the app stores
 
@@ -27,6 +46,9 @@ The demo dataset it displays is part of the app bundle. It is read from the
 bundle at page load and never written to storage, which is why the app needs no
 storage permission.
 
+The handover page is the one thing Vicari writes, and it goes into your
+Confluence, not into the app. Vicari keeps no copy of it.
+
 That dataset is synthetic. It was generated from statistical parameters, not
 copied from any real instance. The people in it are opaque 64 character keys
 derived from placeholder labels, and they correspond to no real person. The
@@ -35,9 +57,11 @@ those keys ever reaches the page.
 
 ## What the app sends anywhere
 
-Nothing. There is no analytics, no telemetry, no error reporting to a third
-party, and no outbound network call of any kind. Everything the app computes, it
-computes inside the Forge runtime on Atlassian infrastructure.
+Nothing leaves Atlassian. There is no analytics, no telemetry, no error
+reporting to a third party, and no egress to any host outside Atlassian: the
+manifest declares none, and the platform enforces that. The only outbound call
+of any kind is the one to Confluence described above, and it goes to your own
+site.
 
 ## App logs
 

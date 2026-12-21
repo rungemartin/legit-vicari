@@ -12,20 +12,34 @@ not from who was the assignee when it closed. Those two readings disagree more
 than you would expect, and that difference is the whole point of the app.
 
 In a live instance those holding periods would be reconstructed from the Jira
-changelog. That reader is not built. In this version they ship with the bundled
-dataset, already in the shape the scoring functions take.
+changelog. That reader is built and tested, but it is not part of this release:
+it needs a Jira read scope, and this version deliberately asks for none. In
+this version the holding periods ship with the bundled dataset, already in the
+shape the scoring functions take.
 
 ## Install
 
 1. Open the [installation link](https://developer.atlassian.com/console/install/b2e81e80-b141-4cec-a3ac-8a66ff3df0e5?signature=AYABeEYZHOl5ti6EWE8OTuBYaBsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVqEIVraB%2BPAUzb0i5D3x0wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNkEAfABQeSTQZqR3QIBEIA7Sg75AA6fNQDR0K8jpNDrGGwkFWc0EYEK%2Ft1vnLy1R7JIZprao9On0W7SVfbYoZRx8Sxj7GBayceC1icAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGPluEMs%2FN%2F8xsjnGQannc0AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDN8kmII6iEHs%2F55AAgEQgDsGnS6Ie5g4dGIMmOo5WmG43ApAtP1GZOwWuNPfx3M34afXhYEzrI%2FXBSb3bL3yNeU4sKPSkGPth5u%2BVgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWc86Remlh7yjcKMAaTZPbkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxjMbiofCbZkuwHMnQCARCAO3WoOF7cDDQlrYUJaHjXgaCwGio%2Fs82FuXGuYr8YZbhDFYvT1MPPhKFAqKxVGxhWeMAa6rJdn5ubfr1%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOUfHRMVJhz5KDEY%2Fc6atbX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLJtDXig%2BdMZ2jTHIven%2B3dehqJc%2Bxh%2BnQ2G3xGSpyYhePDAn7rLB2r13jppXRRxPBFlHKj3VAXj2orw7b9%2F2LzkNY%3D&product=jira)
 2. Choose a site you administer. Jira is the only product needed.
-3. There are no permissions to approve. The app declares no scopes at all: it
-   reads no Jira data, writes nothing and sends nothing. See "What this version
-   does not do".
+3. Approve the two permissions. Both are Confluence, both exist for one
+   feature: when you press a button, the app writes a handover page into a
+   space you choose. `read:space:confluence` lists the spaces you can write
+   to, `write:page:confluence` creates the page. **There is no Jira scope, so
+   the app cannot read your work items**, and no external network egress. Both
+   calls run as you, not as the app, so it can only write where you could
+   write yourself.
 4. Open any Jira or Jira Service Management project and select
    **Knowledge risk** in the left sidebar.
 
-That is the whole setup. No configuration, no admin page, nothing to switch on.
+That is the whole setup for the page itself. No configuration, no admin page,
+nothing to switch on.
+
+**To try the handover page, connect Confluence as well.** The app declares
+Jira as required and Confluence as optional, so the install link above gives
+you Jira in one click and the rest of the app works without Confluence. If you
+want that one feature, install it on Confluence too from the same app in your
+site's app management. Without it the handover opens as a preview and the
+create button reports that it cannot reach Confluence.
 
 ## What you will see, and why it is demo data
 
@@ -122,14 +136,15 @@ Said plainly, so you do not go looking:
 
 - It does not read your Jira or Confluence data. Live data acquisition, the
   scheduled recomputation and the demo/live switch are designed but not built.
-- The handover document opens as a preview inside the app. Writing it to
-  Confluence is not built, and that is the only part of that flow missing.
+- With Confluence connected, the handover document is written to a space you
+  choose. Without it, it opens as a preview only.
 - There is no Teamwork Graph integration. Reading or writing the graph needs
   scopes, and writing demo findings into a real graph would put invented data
   where search and Rovo would serve it as fact.
 - The matrix is a static image. Points carry their rank and the same marker
-  appears beside each table row, but the points are not clickable, and a
-  separate process detail view is not built.
+  appears beside each table row, but the points themselves are not clickable.
+  The process names in the table are: each opens a detail view that shows how
+  that score is built and offers the handover page for it.
 - The page is built for a desktop browser, roughly 1280 pixels and wider. The
   matrix is one image, so on a narrow window its labels shrink with it, and
   below about 768 pixels the table clips values. There are no breakpoints.
@@ -140,7 +155,7 @@ Said plainly, so you do not go looking:
 git clone https://github.com/rungemartin/legit-vicari
 cd legit-vicari
 npm install
-npm test            # 166 tests
+npm test            # 167 tests
 npm run lint
 npm run typecheck
 ```
