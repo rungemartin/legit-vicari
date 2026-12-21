@@ -80,6 +80,7 @@ resolver.define('getHandoverPage', ({ payload }) => {
 // ohnehin sieht, und kann nur dort anlegen, wo er es selbst duerfte. Mit
 // `asApp` haette sie Rechte, die ihr niemand einzeln gegeben hat, und die
 // erzeugte Seite truege den App-Namen als Autor statt seinen.
+// Vorruebergehend protokolliert, siehe getStoredRun.
 resolver.define('listSpaces', async () => {
   const response = await api
     .asUser()
@@ -282,7 +283,11 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
 // ein falscher Wert. Deshalb reist der Zeitpunkt der Berechnung mit, und die
 // Oberfläche bekommt ihn in Worten statt als rohen Zeitstempel.
 resolver.define('getStoredRun', async () => {
+  // Vorruebergehend, zur Fehlersuche: ohne das bleibt `forge logs` leer und
+  // wir raten weiter. Fliegt hier etwas, steht es ab jetzt im Protokoll.
+  console.error('[VICARI] getStoredRun aufgerufen');
   const run = await loadRun(createResultStorage());
+  console.error('[VICARI] getStoredRun Ergebnis', run === null ? 'null' : 'Lauf vorhanden');
   if (!run) return null;
 
   // Zurueck in die Form, die die Seite ohnehin zeichnet. Dieselben Felder wie

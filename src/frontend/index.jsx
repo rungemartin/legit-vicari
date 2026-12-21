@@ -414,23 +414,12 @@ const App = () => {
       });
   };
 
+  // BISEKTION 5: kein einziger Resolver-Aufruf. Nur die beiden Zustaende,
+  // die das Bedienfeld steuern. Damit ist die letzte Variable isoliert.
   const switchToLive = () => {
     setLiveChecked(true);
     setLiveError(null);
-    ensureSpaces();
-    if (liveMatrix) {
-      setMatrix(liveMatrix);
-      return;
-    }
-    invoke('getStoredRun')
-      .then((run) => {
-        if (run) {
-          setLiveMatrix(run);
-          setMatrix(run);
-        }
-      })
-      .catch((cause) => setLiveError({ detail: errorDetail(cause) }))
-      .finally(() => setLiveLookupDone(true));
+    setLiveLookupDone(true);
   };
 
   const switchToDemo = () => {
