@@ -303,7 +303,7 @@ export function renderMatrixSvg(matrix, dark = false) {
  * im Fehlerfall lesbar, was beim Debuggen der CSP hilft.
  */
 export function matrixDataUri(matrix, dark = false) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderMatrixSvg(matrix))}`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderMatrixSvg(matrix, dark))}`;
 }
 
 // Breite und Hoehe der Marke in der Tabelle, in Pixeln.
@@ -371,7 +371,7 @@ export function coverageChecksSvg(checks, dark = false) {
 }
 
 export function coverageChecksDataUri(checks, dark = false) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coverageChecksSvg(checks))}`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coverageChecksSvg(checks, dark))}`;
 }
 
 export function gapMarkerSvg(rank, dark = false) {
@@ -394,7 +394,7 @@ export function gapMarkerSvg(rank, dark = false) {
 }
 
 export function gapMarkerDataUri(rank, dark = false) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gapMarkerSvg(rank))}`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gapMarkerSvg(rank, dark))}`;
 }
 
 export function rowMarkerSvg(point, rank, dark = false) {
@@ -423,7 +423,7 @@ export function rowMarkerSvg(point, rank, dark = false) {
 }
 
 export function rowMarkerDataUri(point, rank, dark = false) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rowMarkerSvg(point, rank))}`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rowMarkerSvg(point, rank, dark))}`;
 }
 
 // --- Der Konzentrationsbalken in der Tabelle (US-23) -----------------------
@@ -485,5 +485,5 @@ export function concentrationBarSvg(point, dark = false) {
 }
 
 export function concentrationBarDataUri(point, dark = false) {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(concentrationBarSvg(point))}`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(concentrationBarSvg(point, dark))}`;
 }

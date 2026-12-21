@@ -14,6 +14,10 @@ import {
   concentrationBarSvg,
   BAR_WIDTH,
   readingsDisagree,
+  rowMarkerDataUri,
+  gapMarkerDataUri,
+  concentrationBarDataUri,
+  coverageChecksDataUri,
 } from '../src/frontend/matrixSvg.js';
 import { errorDetail, MAX_DETAIL_LENGTH } from '../src/frontend/errorText.js';
 import { dangerHeadline, scoreFormula } from '../src/frontend/scoreText.js';
@@ -270,4 +274,57 @@ test('Die Ueberschrift nennt die duenne Datengrundlage mit', () => {
   // Ohne duenne Daten faellt der Zusatz weg, statt "null" zu schreiben.
   const solid = inDanger.map((p) => ({ ...p, degraded: false }));
   assert.ok(!/thin data/.test(dangerHeadline(solid)));
+});
+
+// --- Das Thema muss bis ins Bild durchkommen (21.12.2026) ---
+
+test('die Data-URI-Wrapper reichen das Thema an die Zeichenfunktion weiter', () => {
+  // Der Fehler, den dieser Test fängt: die Wrapper nahmen `dark` entgegen und
+  // reichten es nicht weiter. Kein Testfehler, keine Lint-Warnung, weil die
+  // helle Palette die Voreinstellung ist. Auf dem Bildschirm blieb die Matrix
+  // ein weisser Block auf dunkler Seite, obwohl `dark` in der Oberfläche
+  // korrekt true war.
+  //
+  // Geprüft wird nicht die Farbe selbst, sondern dass hell und dunkel sich
+  // unterscheiden. Welche Farbe richtig ist, entscheidet das Auge; dass das
+  // Argument ankommt, entscheidet dieser Test.
+  const point = {
+    processId: 'p1',
+    label: 'P',
+    concentration: 0.9,
+    coverage: 0.2,
+    criticality: 0.9,
+    score: 0.6,
+    degraded: false,
+    everAssigned: true,
+    assigneeTopPersonShare: 0.3,
+    executionCount: 10,
+    coverageChecks: { docExists: true },
+  };
+  const matrix = {
+    points: [point],
+    dataGaps: [],
+    window: { from: '2025-12-01T00:00:00.000Z', to: '2026-12-01T00:00:00.000Z' },
+    counts: { total: 1, scored: 1, dataGaps: 0 },
+  };
+
+  const paare = [
+    ['matrixDataUri', matrixDataUri(matrix, false), matrixDataUri(matrix, true)],
+    ['rowMarkerDataUri', rowMarkerDataUri(point, 1, false), rowMarkerDataUri(point, 1, true)],
+    ['gapMarkerDataUri', gapMarkerDataUri(1, false), gapMarkerDataUri(1, true)],
+    [
+      'concentrationBarDataUri',
+      concentrationBarDataUri(point, false),
+      concentrationBarDataUri(point, true),
+    ],
+    [
+      'coverageChecksDataUri',
+      coverageChecksDataUri(point.coverageChecks, false),
+      coverageChecksDataUri(point.coverageChecks, true),
+    ],
+  ];
+
+  for (const [name, hell, dunkel] of paare) {
+    assert.notEqual(hell, dunkel, `${name} ignoriert das Thema`);
+  }
 });
