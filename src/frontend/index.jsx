@@ -427,52 +427,46 @@ const App = () => {
           Punkte einfaerbt, damit Satz und Bild nicht auseinanderlaufen. */}
       <Heading size="medium">{dangerHeadline(matrix.points)}</Heading>
 
-      {/* Kennzeichen und Zeile in **einem** Textfluss, nicht in einem Inline mit
-          zwei Kindern. Text nimmt Lozenge laut Dokumentation inline auf, und
-          damit beginnt die Zeile exakt dort, wo die Ueberschrift darueber
-          beginnt. Der Tooltip ist hier weg: er setzt ein eigenes Element um
-          sein Kind, und dessen Polsterung hat die ganze Zeile eingerueckt.
-          Was er sagte, steht seit heute in der Legende unter der Flaeche. */}
-      <Text color="color.text.subtle">
-        {matrix.source === 'demo' && <Lozenge appearance="new">Demo data</Lozenge>}{' '}
-        {/* Das Fenster bleibt stehen, nur kuerzer. Ueber welchen Zeitraum
-            gemessen wurde, gehoert neben jede Messung, und zwoelf Monate sind
-            eine Aussage ueber das Modell: kuerzer wuerde seltene Prozesse gar
-            nicht erst sehen. Das Anfangsdatum ergibt sich daraus. */}
-        12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
-        {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
-        {asDate(matrix.computedAt)}
-      </Text>
+      {/* Alles zur Datenquelle in einer Info-Box statt in drei losen Bloecken.
+          Die Design-Regeln verlangen, Beispieldaten klar zu kennzeichnen, ohne
+          die Oberflaeche mit Entwicklernotizen zu fuellen. Vorher standen
+          Kennzeichen, Messfenster, Schalter und Begruendung untereinander und
+          sahen aus wie vier Gedanken; es ist einer.
 
-      {/* US-28: der Platz fuer den Umschalter zwischen Demo- und Live-Daten.
-          Sichtbar und bewusst abgeschaltet.
+          `information` und nicht `warning`: dass hier Demodaten stehen, ist
+          eine Eigenschaft dieser Fassung, kein Fehler und nichts, was der
+          Leser beheben muesste.
 
-          Ein toter Schalter mit der Aufschrift "Live" waere fuer sich genommen
-          eine Behauptung ueber eine Faehigkeit, die die App nicht hat, und
-          damit genau die Sorte Aussage, die aus README, PRIVACY und der
-          Projektbeschreibung entfernt wurde. Was ihn traegt, ist die Zeile
-          darunter: der Grund, warum Live aus ist, ist derselbe, aus dem die
-          Datenschutzaussage ueberhaupt gilt. Die App fragt keine Berechtigung
-          an, also kann sie nichts lesen. So argumentiert der Schalter fuer den
-          staerksten Punkt der App statt gegen ihn.
+          Reihenfolge nach Wichtigkeit. Zuerst der Satz, der die Lage erklaert
+          und zugleich das staerkste Argument der App traegt: keine
+          Berechtigungen, also kein Zugriff. Dann der Schalter als sichtbarer
+          Beleg dafuer (US-28). Zuletzt das Messfenster, das nur beschreibt,
+          was man sieht.
 
-          Der Satz zur Rechenfunktion stammt aus US-28 selbst: sie bleibt in
-          beiden Faellen dieselbe, nur die Quelle wechselt. Das ist der
-          architektonisch interessante Teil und der Grund, warum der Platz hier
-          ueberhaupt vorgesehen wird. */}
-      <Box xcss={proseWidth}>
-        <Stack space="space.050">
-          <Inline space="space.100" alignBlock="center">
-            <Toggle id="data-source" isChecked={false} isDisabled />
-            <Label labelFor="data-source">Live mode</Label>
-          </Inline>
-          <Text color="color.text.subtle">
-            Only demo data in this version. Vicari requests no Atlassian permissions at all, so it
-            cannot read your Jira or Confluence. The scoring would not change: only where the
-            numbers come from.
-          </Text>
-        </Stack>
-      </Box>
+          Die Box erscheint nur bei Demodaten. Mit Live-Daten gaebe es nichts
+          zu kennzeichnen, und der Schalter waere dann bedienbar. */}
+      {matrix.source === 'demo' && (
+        <Box xcss={proseWidth}>
+          <SectionMessage appearance="information" title="Demo data">
+            <Stack space="space.150">
+              <Text>
+                Only demo data in this version. Vicari requests no Atlassian permissions at all, so
+                it cannot read your Jira or Confluence. The scoring would not change: only where
+                the numbers come from.
+              </Text>
+              <Inline space="space.100" alignBlock="center">
+                <Toggle id="data-source" isChecked={false} isDisabled />
+                <Label labelFor="data-source">Live mode</Label>
+              </Inline>
+              <Text color="color.text.subtle">
+                12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
+                {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
+                {asDate(matrix.computedAt)}
+              </Text>
+            </Stack>
+          </SectionMessage>
+        </Box>
+      )}
 
       <Box xcss={proseWidth}>
         <Text color="color.text.subtle">
