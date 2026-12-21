@@ -55,6 +55,8 @@ import {
   CHECKS_WIDTH,
   CHECKS_HEIGHT,
   readingsDisagree,
+  CHECK_ORDER,
+  CHECK_WORDING,
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
 import {
@@ -63,7 +65,6 @@ import {
   contributorSentence,
   BASIS_WORDING,
 } from './scoreText.js';
-import { CHECK_ORDER, CHECK_WORDING } from '../model/coverageWording.js';
 
 // Luft unter dem letzten Absatz.
 //
