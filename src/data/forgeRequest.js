@@ -4,7 +4,32 @@
 // Forge. Hier wird diese Funktion gebaut. Dadurch bleibt die Beschaffung
 // testbar, ohne eine Jira-Instanz oder `@forge/api` zu brauchen.
 
-import api, { route } from '@forge/api';
+import api, { route, assumeTrustedRoute } from '@forge/api';
+
+// Warum `assumeTrustedRoute` und nicht `route`.
+//
+// Das `route`-Tag ist dafuer gebaut, einzelne Werte in einen literalen Pfad
+// einzusetzen, und maskiert sie dabei. Ein ganzer Pfad als eine Einsetzung
+// wird abgelehnt: "Disallowing path manipulation attempt". Das ist richtig so,
+// denn ein ungeprueft zusammengebauter Pfad ist genau der Weg, auf dem eine
+// App Daten liest, die sie nicht lesen sollte.
+//
+// Diese Schicht baut ihre Pfade aber selbst und ausschliesslich aus eigenen
+// Konstanten, `encodeURIComponent` fuer einzelne Werte und `URLSearchParams`
+// fuer Abfragen. Es gibt keine Stelle, an der ein Wert aus der Oberflaeche
+// oder aus einer API-Antwort ungeprueft in den Pfad geraet. Deshalb ist die
+// Zusicherung hier zutreffend und keine Umgehung.
+//
+// Die Bedingung dafuer steht in `buildPath` weiter unten und wird geprueft,
+// nicht nur behauptet.
+function trusted(path) {
+  // Kein Protokoll, kein Host, kein Aufstieg im Pfad. Faellt das hier auf,
+  // ist es ein Fehler im Aufrufer und keiner, den die Plattform abfangen soll.
+  if (!path.startsWith('/') || path.includes('..') || path.includes('//')) {
+    throw new JiraRequestError(`Refusing to build a request from ${path}`, { path });
+  }
+  return assumeTrustedRoute(path);
+}
 import { JiraRequestError } from './fetchJira.js';
 
 // US-24 verlangt ausdrücklich "als App lesen, nicht als Nutzer": die
@@ -20,7 +45,7 @@ export function createJiraRequest({ asApp = true } = {}) {
   return async function request(path) {
     // `route` erwartet ein Template-Literal. Der Pfad ist hier bereits
     // zusammengesetzt und URL-kodiert, deshalb die einfache Form.
-    const response = await client.requestJira(route`${path}`, {
+    const response = await client.requestJira(trusted(path), {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) {
@@ -64,7 +89,7 @@ export async function assertCanViewProject(projectKey) {
 export function createConfluenceRequest({ asApp = false } = {}) {
   const client = asApp ? api.asApp() : api.asUser();
   return async function request(path) {
-    const response = await client.requestConfluence(route`${path}`, {
+    const response = await client.requestConfluence(trusted(path), {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) {
