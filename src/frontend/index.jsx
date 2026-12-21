@@ -307,6 +307,7 @@ const App = () => {
   const [handover, setHandover] = useState(null);
   const [handoverLoading, setHandoverLoading] = useState(false);
   const [handoverError, setHandoverError] = useState(null);
+  const [handoverFor, setHandoverFor] = useState(null);
 
   // Alles, was die Uebergabeseite nach Confluence bringt (US-30).
   // `created` haelt die angelegte Seite samt Adresse, damit der Knopf danach
@@ -318,7 +319,8 @@ const App = () => {
   const [created, setCreated] = useState(null);
   const [createError, setCreateError] = useState(null);
 
-  const openHandover = () => {
+  const openHandover = (processId) => {
+    setHandoverFor(processId);
     setHandoverLoading(true);
     setHandoverError(null);
     // Ein frischer Stand pro Vorschau: eine zuvor angelegte Seite gehoert zu
@@ -340,7 +342,7 @@ const App = () => {
           setSpacesError({ detail: errorDetail(cause) });
         });
     }
-    invoke('getHandoverPage')
+    invoke('getHandoverPage', { processId })
       .then(setHandover)
       .catch((cause) => setHandoverError({ detail: errorDetail(cause) }))
       .finally(() => setHandoverLoading(false));
@@ -684,17 +686,17 @@ const App = () => {
         </Text>
       </Box>
 
-      {/* Der Score ist die Diagnose, die Übergabeseite die Behandlung. Der Knopf
-          wirkt auf Platz eins: das ist der Prozess, bei dem es sich am meisten
-          lohnt, und es erspart eine Auswahl, die niemand treffen will. */}
+      {/* Der Knopf fuer die Uebergabeseite stand frueher hier und wirkte nur
+          auf Platz eins. Das war verwirrend: neun Zeilen, ein Knopf, und kein
+          Weg zu den anderen acht. Er sitzt jetzt in der Detailansicht jedes
+          Prozesses, wie US-30 es ohnehin verlangt. Hier bleibt nur der
+          Hinweis, wo er zu finden ist. */}
       {matrix.points.length > 0 && (
         <Stack space="space.100" alignInline="start">
-          <LoadingButton appearance="primary" isLoading={handoverLoading} onClick={openHandover}>
-            {`Draft a handover page for ${matrix.points[0].label}`}
-          </LoadingButton>
           <Text color="color.text.subtle">
-            Turns the finding into a document somebody can act on: who is involved, what
-            documentation exists, what is missing, and what to do about it.
+            Select a process above to see how its score is built and to draft a handover page for
+            it: who is involved, what documentation exists, what is missing, and what to do about
+            it.
           </Text>
 
           {/* Der Weg in den Chat (US-31). Steht nur, wenn Rovo auf dieser
@@ -823,6 +825,20 @@ const App = () => {
               <Button appearance="subtle" onClick={() => setDetail(null)}>
                 Close
               </Button>
+              {/* Die primaere Aktion dieses Dialogs, und der Grund, warum er
+                  je Prozess existiert: der Wert ist die Diagnose, die
+                  Uebergabeseite die Behandlung (US-30). */}
+              <LoadingButton
+                appearance="primary"
+                isLoading={handoverLoading}
+                onClick={() => {
+                  const processId = detail.processId;
+                  setDetail(null);
+                  openHandover(processId);
+                }}
+              >
+                Draft a handover page
+              </LoadingButton>
             </ModalFooter>
           </Modal>
         )}
@@ -893,7 +909,7 @@ const App = () => {
                         setCreating(true);
                         setCreateError(null);
                         invoke('createHandoverPage', {
-                          processId: matrix.points[0]?.processId,
+                          processId: handoverFor,
                           spaceId: space.value,
                         })
                           .then(setCreated)
