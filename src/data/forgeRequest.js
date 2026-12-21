@@ -50,3 +50,29 @@ export async function assertCanViewProject(projectKey) {
   }
   return true;
 }
+
+// Derselbe Bau für Confluence (US-25).
+//
+// Hier `asUser`, nicht `asApp`: die Wissensdatenbank kann Bereiche enthalten,
+// die nicht jeder sehen darf. Liest die App als App, bekäme der Aufrufer
+// Treffer aus Seiten, die ihm verschlossen sind, und die Absicherungszahl
+// würde Wissen verraten, das die Zahl selbst nicht preisgeben soll.
+//
+// Der Preis: läuft die Neuberechnung später im geplanten Lauf ohne
+// angemeldeten Menschen, muss dieser Teil auf `asApp` wechseln, und dann
+// braucht es eine bewusste Entscheidung darüber, wessen Sicht gilt.
+export function createConfluenceRequest({ asApp = false } = {}) {
+  const client = asApp ? api.asApp() : api.asUser();
+  return async function request(path) {
+    const response = await client.requestConfluence(route`${path}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) {
+      throw new JiraRequestError(`Confluence refused ${path} (${response.status})`, {
+        status: response.status,
+        path,
+      });
+    }
+    return response.json();
+  };
+}

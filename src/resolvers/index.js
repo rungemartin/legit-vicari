@@ -17,7 +17,10 @@ import { buildMatrix, buildCohort } from '../matrix/buildMatrix.js';
 import { scoreProcess } from '../scoring/score.js';
 import { buildHandoverPage, renderStorageHtml } from '../handover/buildHandoverPage.js';
 import { fetchProcessInputs } from '../data/fetchJira.js';
-import { createJiraRequest, assertCanViewProject } from '../data/forgeRequest.js';
+import { createJiraRequest, createConfluenceRequest, assertCanViewProject } from '../data/forgeRequest.js';
+import { buildDocRefsForProcesses } from '../data/fetchConfluence.js';
+import { loadCoverageInput, saveCoverageInput } from '../storage/coverageInput.js';
+import { pseudonymizeAccountId } from '../data/pseudonymize.js';
 import { createResultStorage } from '../storage/forgeStorage.js';
 import { saveRun, loadRun, ageWording, isStale } from '../storage/results.js';
 import { installationSalt } from '../storage/salt.js';
@@ -181,6 +184,20 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
     salt: await installationSalt(),
   });
 
+  // Dokumentation je Prozess, aus dem Bereich, den ein Mensch ausgewaehlt
+  // hat (US-25). Ohne Bereich wird nicht gesucht, und das ist etwas anderes
+  // als nichts gefunden: `searched: false` reist bis in die Oberflaeche.
+  const kbSpaceId = payload?.kbSpaceId ?? null;
+  const docResult = await buildDocRefsForProcesses({
+    request: createConfluenceRequest({ asApp: false }),
+    spaceId: kbSpaceId,
+    processes: processes.map((p) => ({ processId: p.processId, label: p.label })),
+  });
+
+  // Was weder Jira noch Confluence weiss, hat ein Mensch angegeben oder
+  // niemand. Beides ist zulaessig, beides wird unterschieden.
+  const stated = await loadCoverageInput(createResultStorage(), projectKey);
+
   // Was aus Jira nicht zu holen ist, wird nicht geraten.
   //
   // Die Absicherungsachse braucht Dokumentation (US-25), einen benannten
@@ -192,18 +209,37 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
   //
   // Deshalb trägt der Lauf `coverageKnown: false`, und die Oberfläche muss
   // das sagen, statt eine Fläche zu zeichnen, die es nicht gibt.
-  const inputs = processes.map((p) => ({
-    id: p.processId,
-    label: p.label,
-    executions: p.executions,
-    automationShare: p.automationShare,
-    docs: [],
-    deputyNamed: false,
-    slaOrCompliance: false,
-    impactOnFailure: 'medium',
-  }));
+  const inputs = processes.map((p) => {
+    const said = stated[p.processId] ?? {};
+    return {
+      id: p.processId,
+      label: p.label,
+      executions: p.executions,
+      automationShare: p.automationShare,
+      docs: docResult.byProcessId[p.processId]?.docs ?? [],
+      deputyNamed: said.deputyNamed === true,
+      slaOrCompliance: said.slaOrCompliance === true,
+      impactOnFailure: said.impactOnFailure ?? 'medium',
+    };
+  });
 
   const computedAt = new Date().toISOString();
+
+  // Woher jeder Teil der Absicherung kommt, reist mit. Dieselbe Idee wie
+  // `concentrationBasis`: ein angegebener Wert zaehlt, aber er sieht anders
+  // aus als ein gemessener, und ein fehlender sagt, dass er fehlt.
+  const runDiagnostics = {
+    ...diagnostics,
+    docsSearched: docResult.searched,
+    docsReason: docResult.reason,
+    docs: docResult.diagnostics,
+    statedProcessCount: Object.keys(stated).length,
+    // Die Absicherung gilt als bekannt, sobald eine der beiden Quellen
+    // etwas beigetragen hat. Ist keine da, zeichnet die Oberflaeche keine
+    // Flaeche, weil es dann keine zweite Achse gibt.
+    coverageKnown: docResult.searched || Object.keys(stated).length > 0,
+  };
+
   const cohort = buildCohort(inputs, window);
   const scored = inputs.map((input) => {
     const breakdown = scoreProcess(input, window, cohort, computedAt);
@@ -221,15 +257,10 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
     computedAt,
     window,
     projectKey,
-    diagnostics: { ...diagnostics, coverageKnown: false },
+    diagnostics: runDiagnostics,
   });
 
-  return {
-    computedAt,
-    projectKey,
-    processCount: scored.length,
-    diagnostics: { ...diagnostics, coverageKnown: false },
-  };
+  return { computedAt, projectKey, processCount: scored.length, diagnostics: runDiagnostics };
 });
 
 // Der zuletzt abgelegte Lauf, mit seinem Alter.
@@ -245,4 +276,31 @@ resolver.define('getStoredRun', async () => {
     ageWording: ageWording(run.computedAt),
     stale: isStale(run.computedAt),
   };
+});
+
+// Was ein Mensch zur Absicherung angibt (Vertreter, SLA, Auswirkung).
+//
+// Drei Felder, die in keinem Werkzeug stehen. Sie werden gespeichert, sie
+// zaehlen, und sie tragen das Datum ihrer Angabe, damit die Oberflaeche sie
+// als Angabe zeigen kann und nicht als Messung.
+resolver.define('saveCoverageInput', async ({ payload, context }) => {
+  const { projectKey, processId, entry } = payload ?? {};
+  if (!projectKey || !processId) throw new Error('No process given');
+  await assertCanViewProject(projectKey);
+
+  // Der Mensch wird pseudonym festgehalten, wie ueberall sonst im Modell.
+  const salt = await installationSalt();
+  const statedBy = context?.accountId
+    ? pseudonymizeAccountId(context.accountId, salt)
+    : null;
+
+  return saveCoverageInput(createResultStorage(), projectKey, processId, entry ?? {}, { statedBy });
+});
+
+// Die Angaben eines Projekts, fuer die Formulare in der Detailansicht.
+resolver.define('getCoverageInput', async ({ payload }) => {
+  const projectKey = payload?.projectKey;
+  if (!projectKey) throw new Error('No project given');
+  await assertCanViewProject(projectKey);
+  return loadCoverageInput(createResultStorage(), projectKey);
 });

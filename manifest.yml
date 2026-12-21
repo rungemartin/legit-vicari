@@ -112,6 +112,9 @@ permissions:
     - read:jira-work
     # US-27: Ergebnisse je Prozess ablegen, mit Zeitpunkt der Berechnung.
     - storage:app
+    # US-25: Seiten der Wissensdatenbank lesen, um Dokumentation je Prozess
+    # zu finden. Nur Lesen, und nur im Bereich, den ein Mensch auswaehlt.
+    - read:page:confluence
 
 app:
   runtime:
