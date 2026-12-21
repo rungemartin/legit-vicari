@@ -305,7 +305,7 @@ export function rowMarkerDataUri(point, rank) {
 // --- Der Konzentrationsbalken in der Tabelle (US-23) -----------------------
 
 export const BAR_WIDTH = 150;
-const BAR_HEIGHT = 16;
+export const BAR_HEIGHT = 16;
 const BAR_TRACK = '#EBECF0';
 const BAR_MARKER = '#172B4D';
 

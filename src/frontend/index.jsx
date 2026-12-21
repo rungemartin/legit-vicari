@@ -42,6 +42,7 @@ import {
   MARKER_WIDTH,
   concentrationBarDataUri,
   BAR_WIDTH,
+  BAR_HEIGHT,
   readingsDisagree,
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
@@ -91,7 +92,11 @@ const proseWidth = xcss({ maxWidth: `${MATRIX_WIDTH}px` });
 // dass das Auge die Zeile verliert, und die Flaeche schwamm in weissem Raum.
 const pageWidth = xcss({ maxWidth: '1200px' });
 
-const barFrame = xcss({ width: `${BAR_WIDTH}px` });
+// Breite **und** Hoehe. Die Breite nimmt dem Bild den Platz zum Zentrieren,
+// die Hoehe nimmt dem Kasten seine eigene Zeilenhoehe: ohne sie zog er die
+// Zeile auseinander, und die Assignee-Zahl darunter sass naeher an der
+// naechsten Tabellenzeile als an ihrem eigenen Balken.
+const barFrame = xcss({ width: `${BAR_WIDTH}px`, height: `${BAR_HEIGHT}px` });
 
 const matrixFrame = xcss({
   width: `${MATRIX_WIDTH}px`,
@@ -301,7 +306,7 @@ const App = () => {
       {
         key: 'concentration',
         content: (
-          <Stack space="space.050">
+          <Stack space="space.025">
             <Inline space="space.100" alignBlock="center">
               <Text weight="bold">{asShare(point.concentration)}</Text>
               <Box xcss={barFrame}>
@@ -320,7 +325,7 @@ const App = () => {
               <Text color="color.text.subtle">
                 {point.everAssigned
                   ? `Assignee view: ${asShare(point.assigneeTopPersonShare)}`
-                  : 'Never assigned: no assignee view to compare'}
+                  : 'Never assigned'}
               </Text>
             )}
           </Stack>
@@ -352,8 +357,12 @@ const App = () => {
           Was er sagte, steht seit heute in der Legende unter der Flaeche. */}
       <Text color="color.text.subtle">
         {matrix.source === 'demo' && <Lozenge appearance="new">Demo data</Lozenge>}{' '}
-        {asDate(matrix.window.from)} to {asDate(matrix.window.to)}, {matrix.counts.total}{' '}
-        processes, {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
+        {/* Das Fenster bleibt stehen, nur kuerzer. Ueber welchen Zeitraum
+            gemessen wurde, gehoert neben jede Messung, und zwoelf Monate sind
+            eine Aussage ueber das Modell: kuerzer wuerde seltene Prozesse gar
+            nicht erst sehen. Das Anfangsdatum ergibt sich daraus. */}
+        12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
+        {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
       </Text>
 
       <Box xcss={proseWidth}>
