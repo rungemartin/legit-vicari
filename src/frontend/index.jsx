@@ -704,43 +704,6 @@ const App = () => {
               </Text>
             )}
 
-            {/* Die Steuerung des Laufs. Nur im Live-Modus, und bewusst mit der
-                Bereichsauswahl davor: ohne Wissensdatenbank laeuft der Lauf
-                zwar, aber die Absicherungsachse bleibt leer, und das soll
-                niemanden ueberraschen. */}
-            {liveChecked && (
-              <Stack space="space.100">
-                <Inline space="space.100" alignBlock="center">
-                  <Box xcss={spacePicker}>
-                    <Select
-                      inputId="kb-space"
-                      placeholder="Knowledge base space"
-                      options={(spaces ?? []).map((space) => ({
-                        label: `${space.name} (${space.key})`,
-                        value: space.id,
-                      }))}
-                      value={kbSpace}
-                      onChange={setKbSpace}
-                      isDisabled={recomputing}
-                    />
-                  </Box>
-                  <LoadingButton
-                    appearance="primary"
-                    isLoading={recomputing}
-                    isDisabled={projectKey === null}
-                    onClick={recompute}
-                  >
-                    {liveMatrix ? 'Read this instance again' : 'Read this instance'}
-                  </LoadingButton>
-                </Inline>
-                <Text color="color.text.subtle">
-                  {kbSpace
-                    ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
-                    : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
-                </Text>
-              </Stack>
-            )}
-
             {matrix.source === 'demo' ? (
               <Text color="color.text.subtle">
                 12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
@@ -759,6 +722,48 @@ const App = () => {
           </Stack>
         </SectionMessage>
       </Box>
+
+      {/* Die Steuerung des Laufs steht neben der Meldung, nicht darin.
+          SectionMessage ist fuer einen Absatz gedacht, und ein Bedienfeld
+          darin hat die Seite weiss werden lassen: kein Fehler in der
+          Konsole, weil das Forge-Frame cross-origin ist, also auch keine
+          Spur. Ein interaktives Feld gehoert ohnehin nicht in eine Meldung. */}
+      {liveChecked && (
+        <Box xcss={proseWidth}>
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center">
+              <Box xcss={spacePicker}>
+                <Select
+                  appearance="default"
+                  spacing="compact"
+                  placeholder={spaces === null ? 'Loading spaces\u2026' : 'Knowledge base space'}
+                  isLoading={spaces === null}
+                  isDisabled={recomputing}
+                  options={(spaces ?? []).map((sp) => ({
+                    label: `${sp.name} (${sp.key})`,
+                    value: sp.id,
+                  }))}
+                  value={kbSpace}
+                  onChange={setKbSpace}
+                />
+              </Box>
+              <LoadingButton
+                appearance="primary"
+                isLoading={recomputing}
+                isDisabled={projectKey === null}
+                onClick={recompute}
+              >
+                {liveMatrix ? 'Read this instance again' : 'Read this instance'}
+              </LoadingButton>
+            </Inline>
+            <Text color="color.text.subtle">
+              {kbSpace
+                ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
+                : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
+            </Text>
+          </Stack>
+        </Box>
+      )}
 
       {liveError && (
         <Box xcss={proseWidth}>
