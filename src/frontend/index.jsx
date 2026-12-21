@@ -46,6 +46,10 @@ import {
   concentrationBarDataUri,
   BAR_WIDTH,
   BAR_HEIGHT,
+  coverageChecksDataUri,
+  checksWording,
+  CHECKS_WIDTH,
+  CHECKS_HEIGHT,
   readingsDisagree,
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
@@ -81,6 +85,10 @@ const lastNumberCell = xcss({
 // naechsten als an seinem eigenen Balken. Der Abstand zwischen den Zeilen ist
 // damit sechsmal so gross wie der innerhalb einer Zeile.
 const cellPad = xcss({ paddingBlock: 'space.150' });
+
+// Wie beim Balken: ohne exakte Breite zentriert sich das Bild in der Spalte,
+// ohne Hoehe zieht der Kasten die Zeile auseinander.
+const checksFrame = xcss({ width: `${CHECKS_WIDTH}px`, height: `${CHECKS_HEIGHT}px` });
 
 // Der Rahmen um die Matrix.
 //
@@ -238,15 +246,19 @@ const App = () => {
       // Leere Überschrift: die Spalte trägt die Marke aus der Matrix, und ein
       // Wort darüber ("Point", "#") erklärt weniger als die Marke selbst.
       { key: 'marker', content: '', width: 5 },
-      { key: 'process', content: 'Process', width: 30 },
+      { key: 'process', content: 'Process', width: 26 },
       { key: 'score', content: <Box xcss={numberCell}>Risk</Box>, width: 7 },
       // Eine Spalte statt zweier. Die Marke im Balken sitzt an der
       // Assignee-Stelle, und wo die beiden Lesarten auseinandergehen, steht
       // die Zahl darunter ausgeschrieben.
       { key: 'concentration', content: 'Share held by the top person', width: 19 },
-      { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 7 },
-      { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 9 },
-      { key: 'executions', content: <Box xcss={lastNumberCell}>Executions</Box>, width: 9 },
+      { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 6 },
+      // US-23: nicht erfuellte Pruefungen muessen genauso sichtbar sein wie
+      // erfuellte. Die Prozentzahl daneben sagt, dass etwas fehlt, diese
+      // Spalte sagt was. Reihenfolge wie im Erklaertext unter der Matrix.
+      { key: 'checks', content: 'Safety checks', width: 9 },
+      { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 8 },
+      { key: 'executions', content: <Box xcss={lastNumberCell}>Executions</Box>, width: 6 },
     ],
   };
 
@@ -362,6 +374,22 @@ const App = () => {
         ),
       },
       { key: 'coverage', content: <Box xcss={numberCell}><Text>{asShare(point.coverage)}</Text></Box> },
+      {
+        key: 'checks',
+        content: (
+          <Box xcss={cellPad}>
+            <Tooltip content={checksWording(point.coverageChecks)}>
+              <Box xcss={checksFrame}>
+                <Image
+                  src={coverageChecksDataUri(point.coverageChecks)}
+                  alt={checksWording(point.coverageChecks)}
+                  width={CHECKS_WIDTH}
+                />
+              </Box>
+            </Tooltip>
+          </Box>
+        ),
+      },
       { key: 'criticality', content: <Box xcss={numberCell}><Text>{asIndex(point.criticality)}</Text></Box> },
       { key: 'executions', content: <Box xcss={lastNumberCell}><Text>{point.executionCount}</Text></Box> },
     ],
@@ -392,7 +420,8 @@ const App = () => {
             eine Aussage ueber das Modell: kuerzer wuerde seltene Prozesse gar
             nicht erst sehen. Das Anfangsdatum ergibt sich daraus. */}
         12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
-        {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
+        {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
+        {asDate(matrix.computedAt)}
       </Text>
 
       {/* US-28: der Platz fuer den Umschalter zwischen Demo- und Live-Daten.
@@ -472,8 +501,9 @@ const App = () => {
         Each point is one process, carrying its rank. The same mark sits beside its row below.
         Size is criticality. Colour marks the dangerous quadrant, not the rank: a small, low
         ranked process can sit there too. Hollow points stand on thin data. Coverage is five
-        checks: documentation exists, was reviewed in the last twelve months, is executable, a
-        second person carries a share of the work, and a deputy is named.
+        checks, and the five squares in the table below carry them in this order: documentation
+        exists, was reviewed in the last twelve months, is executable, a second person carries a
+        share of the work, and a deputy is named. A filled square is met, an empty one is not.
         </Text>
       </Box>
 
@@ -571,8 +601,8 @@ const App = () => {
             head={{
               cells: [
                 { key: 'marker', content: '', width: 5 },
-                { key: 'process', content: 'Process', width: 30 },
-                { key: 'reason', content: 'Why there is no score', width: 51 },
+                { key: 'process', content: 'Process', width: 26 },
+                { key: 'reason', content: 'Why there is no score', width: 55 },
               ],
             }}
             rows={matrix.dataGaps.map((gap, index) => {
