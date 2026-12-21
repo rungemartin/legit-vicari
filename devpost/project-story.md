@@ -55,9 +55,10 @@ not built, and in this version they ship with the dataset. The two readings
 differ more than you would expect, and that
 difference is the point. In the bundled dataset, `Database access and
 permissions` reads 25 percent by assignee and 90 percent by handling time.
-`Employee offboarding` is the sharper case: 0 percent by assignee, and 65
-percent in the handling time column. No work item in that process was ever
-assigned to anyone, so there is no holding time to measure at all. The score
+`Employee offboarding` is the sharper case, and the interface states it rather
+than printing a number: *Never assigned*. No work item in that process was ever
+assigned to anyone, so there is no assignee reading to compare against and no
+holding time to measure at all. The score
 falls back to who appears in the changelog, the row is marked as thin data, and
 the number is offered as an indication rather than a measurement.
 
