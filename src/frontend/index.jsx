@@ -740,40 +740,14 @@ const App = () => {
         </Box>
       )}
 
+      {/* BISEKTION 3: Bedienfeld auf reinen Text reduziert, Handler
+          unveraendert. Genau eine Variable gegenueber der Fassung, die
+          gehalten hat. Bleibt die Seite stehen, liegt es an Select oder
+          LoadingButton. Wird sie weiss, liegt es an den Aufrufen im Handler
+          oder an dem, was ihr Fehlerfall rendert. */}
       {liveChecked && liveLookupDone && (
         <Box xcss={proseWidth}>
-          <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center">
-              <Box xcss={spacePicker}>
-                <Select
-                  appearance="default"
-                  spacing="compact"
-                  placeholder={spaces === null ? 'Loading spaces\u2026' : 'Knowledge base space'}
-                  isLoading={spaces === null}
-                  isDisabled={recomputing}
-                  options={(spaces ?? []).map((sp) => ({
-                    label: `${sp.name} (${sp.key})`,
-                    value: sp.id,
-                  }))}
-                  value={kbSpace}
-                  onChange={setKbSpace}
-                />
-              </Box>
-              <LoadingButton
-                appearance="primary"
-                isLoading={recomputing}
-                isDisabled={projectKey === null}
-                onClick={recompute}
-              >
-                {liveMatrix ? 'Read this instance again' : 'Read this instance'}
-              </LoadingButton>
-            </Inline>
-            <Text color="color.text.subtle">
-              {kbSpace
-                ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
-                : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
-            </Text>
-          </Stack>
+          <Text>Live mode is on. Controls removed for this test.</Text>
         </Box>
       )}
 
