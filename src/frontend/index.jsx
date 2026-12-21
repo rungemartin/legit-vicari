@@ -62,6 +62,16 @@ const footerSpace = xcss({ height: '48px' });
 // sonst steht die Ueberschrift neben ihrer Spalte.
 const numberCell = xcss({ textAlign: 'right', paddingBlock: 'space.150' });
 
+// Die letzte Spalte endet an der Zeilenkante. Beim Ueberfahren faerbt Jira die
+// Zeile grau ein, und ohne diesen Abstand klebt die Zahl am Rand der Flaeche.
+// Kopfzeile und Zelle teilen sich den Wert, sonst stehen Ueberschrift und Zahl
+// nicht mehr untereinander.
+const lastNumberCell = xcss({
+  textAlign: 'right',
+  paddingBlock: 'space.150',
+  paddingInlineEnd: 'space.150',
+});
+
 // Luft ueber und unter dem Inhalt jeder Zelle. `DynamicTable` kennt keine
 // Trennlinien, und ohne Abstand verschwimmen zwei Zeilen, die beide aus zwei
 // Textzeilen bestehen: der Zusatz einer Zeile sass naeher am Namen der
@@ -233,7 +243,7 @@ const App = () => {
       { key: 'concentration', content: 'Share held by the top person', width: 19 },
       { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 7 },
       { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 9 },
-      { key: 'executions', content: <Box xcss={numberCell}>Executions</Box>, width: 9 },
+      { key: 'executions', content: <Box xcss={lastNumberCell}>Executions</Box>, width: 9 },
     ],
   };
 
@@ -350,7 +360,7 @@ const App = () => {
       },
       { key: 'coverage', content: <Box xcss={numberCell}><Text>{asShare(point.coverage)}</Text></Box> },
       { key: 'criticality', content: <Box xcss={numberCell}><Text>{asIndex(point.criticality)}</Text></Box> },
-      { key: 'executions', content: <Box xcss={numberCell}><Text>{point.executionCount}</Text></Box> },
+      { key: 'executions', content: <Box xcss={lastNumberCell}><Text>{point.executionCount}</Text></Box> },
     ],
   }));
 
