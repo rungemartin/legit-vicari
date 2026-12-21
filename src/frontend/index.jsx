@@ -514,6 +514,11 @@ const App = () => {
                 <Toggle id="data-source" isChecked={false} isDisabled />
                 <Label labelFor="data-source">Live mode</Label>
               </Inline>
+              {/* VORUEBERGEHEND: zeigt, was useTheme tatsaechlich liefert.
+                  Wird entfernt, sobald das dunkle Thema sitzt. */}
+              <Text color="color.text.subtle">
+                theme: {JSON.stringify(theme)} · dark={String(dark)}
+              </Text>
               <Text color="color.text.subtle">
                 12 months to {asDate(matrix.window.to)}, {matrix.counts.total} processes,{' '}
                 {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score, computed{' '}
