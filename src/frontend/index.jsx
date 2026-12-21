@@ -610,6 +610,19 @@ const App = () => {
                   <Lozenge>Rare</Lozenge>
                 </Tooltip>
               )}
+              {/* Automation ist kein Kopfmonopol, aber auch keine Entwarnung.
+                  US-24 verlangt sie getrennt auszuweisen: die Konten selbst
+                  zaehlen nicht als Personen, sonst saehe jeder automatisierte
+                  Prozess wie eine perfekte Abhaengigkeit von einer Person
+                  aus. Dass niemand im Team versteht, was die Automation tut,
+                  ist ein eigenes Risiko und gehoert sichtbar gemacht. */}
+              {point.automationShare > 0 && (
+                <Tooltip
+                  content={`${asShare(point.automationShare)} of the executions were handled by app or agent accounts. They are not counted as people: otherwise an automated process would look like a perfect single person dependency. Whether anybody still understands the automation is a risk of its own.`}
+                >
+                  <Lozenge appearance="inprogress">{`Automated ${asShare(point.automationShare)}`}</Lozenge>
+                </Tooltip>
+              )}
             </Inline>
           </Stack>
           </Box>

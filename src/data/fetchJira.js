@@ -31,8 +31,15 @@ export const SEARCH_PAGE_SIZE = 100;
 // eines einzelnen Vorgangs.
 export const REQUIRED_FIELDS = ['created', 'resolutiondate', 'assignee', 'status', 'issuetype'];
 
-// Ein Konto, das keine Person ist. Jira kennzeichnet das über `accountType`.
-export const APP_ACCOUNT_TYPES = ['app', 'customer'];
+// Ein Konto, das keine Person im Team ist. Jira kennzeichnet das über
+// `accountType`. Hier steht nur `app`: Automation, Integrationen und Agenten
+// laufen darunter.
+//
+// `customer` gehoerte nicht hierher und stand hier faelschlich: ein Kunde in
+// JSM ist ein Mensch. Ihn als Automation zu zaehlen haette seinen Anteil aus
+// der Konzentration genommen und als Automationsanteil ausgewiesen, also
+// einen Menschen als Maschine gemeldet.
+export const APP_ACCOUNT_TYPES = ['app'];
 
 export class JiraRequestError extends Error {
   constructor(message, { status = null, path = null } = {}) {

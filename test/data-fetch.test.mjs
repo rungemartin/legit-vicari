@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  APP_ACCOUNT_TYPES,
   CHANGELOG_EXPAND_SUSPECT_AT,
   REQUIRED_FIELDS,
   changelogNeedsRefetch,
@@ -251,4 +252,13 @@ test('Ohne Projektschluessel oder Fenster bricht die Beschaffung ab, statt alles
   const request = fakeRequest([]);
   await assert.rejects(() => fetchProcessInputs({ request, window: WINDOW, salt: SALT }));
   await assert.rejects(() => fetchProcessInputs({ request, projectKey: 'X', salt: SALT }));
+});
+
+test('Nur App-Konten zaehlen als Automation, Kunden sind Menschen', () => {
+  // Ein JSM-Kunde ist eine Person. Ihn als Automation zu fuehren haette
+  // seinen Anteil aus der Konzentration genommen und als Automationsanteil
+  // ausgewiesen: ein Mensch, als Maschine gemeldet.
+  assert.deepEqual(APP_ACCOUNT_TYPES, ['app']);
+  assert.ok(!APP_ACCOUNT_TYPES.includes('customer'));
+  assert.ok(!APP_ACCOUNT_TYPES.includes('atlassian'));
 });
