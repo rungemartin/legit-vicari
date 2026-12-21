@@ -99,6 +99,10 @@ const lastNumberCell = xcss({
 // naechsten als an seinem eigenen Balken. Der Abstand zwischen den Zeilen ist
 // damit sechsmal so gross wie der innerhalb einer Zeile.
 const cellPad = xcss({ paddingBlock: 'space.150' });
+// Die Tabellen in der Uebergabevorschau haben keine Markerspalte, also klebte
+// die erste Spalte am Rahmen. Auf der Projektseite verdeckte die schmale
+// Markerspalte denselben Fehler.
+const docCell = xcss({ paddingBlock: 'space.150', paddingInline: 'space.150' });
 
 // Wie beim Balken: ohne exakte Breite zentriert sich das Bild in der Spalte,
 // ohne Hoehe zieht der Kasten die Zeile auseinander.
@@ -253,7 +257,7 @@ const HandoverBlock = ({ block, tone }) => {
           head={{
             cells: block.head.map((h, i) => ({
               key: `h${i}`,
-              content: <Box xcss={cellPad}>{h}</Box>,
+              content: <Box xcss={docCell}>{h}</Box>,
             })),
           }}
           rows={block.rows.map((row, r) => ({
@@ -264,7 +268,7 @@ const HandoverBlock = ({ block, tone }) => {
               // Ohne sie klebten Kopfzeile und Werte aneinander, und mit dem
               // neuen Rahmen fiel das erst richtig auf.
               content: (
-                <Box xcss={cellPad}>
+                <Box xcss={docCell}>
                   <Text>{cell}</Text>
                 </Box>
               ),
