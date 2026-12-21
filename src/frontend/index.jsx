@@ -880,15 +880,33 @@ const App = () => {
           Komponente. */}
       <Heading size="medium">Service processes by knowledge risk, highest first</Heading>
 
+      {/* Keine Tabelle ohne Zeilen.
+          Zwei Gruende. Erstens die Regel: eine leere Tabelle soll durch einen
+          Zustand ersetzt werden und nicht als Raster aus Kopfzeilen
+          dastehen. Zweitens ein Absturz: `isFixedSize` misst die Spalten an
+          der ersten Zeile, und ohne Zeile gibt es keine. Mit Demodaten faellt
+          das nie auf, weil dort immer Punkte da sind. */}
+      {matrix.points.length === 0 ? (
+        <Box xcss={proseWidth}>
+          <Stack space="space.100">
+            <Text weight="bold">No process could be scored in this window.</Text>
+            <Text color="color.text.subtle">
+              {matrix.dataGaps.length > 0
+                ? 'Every process found is listed below with the reason it could not be measured.'
+                : 'Nothing was found to measure. Either the project holds no finished work in the last twelve months, or the window is empty.'}
+            </Text>
+          </Stack>
+        </Box>
+      ) : (
       <Box xcss={tableFrame}>
       <DynamicTable
         head={head}
         rows={rows}
         label="Service processes by knowledge risk, highest first"
         isFixedSize
-        emptyView={<Text>No process in this window could be scored.</Text>}
       />
       </Box>
+      )}
 
       {/* Warum in der Rangliste keine Namen stehen. Die Uebergabeseite sagt
           es, die Tabelle sagte es nicht, und eine Spalte "Top person" ohne

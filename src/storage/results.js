@@ -15,7 +15,13 @@ export const PROCESS_KEY_PREFIX = 'vicari:process:';
 
 // Beim Lesen wird geprüft, ob der abgelegte Stand zum heutigen Code passt.
 // Steht dort eine ältere Fassung, wird sie verworfen statt falsch gedeutet.
-export const SCHEMA_VERSION = 1;
+// 2, weil sich die Form eines Prozesseintrags geaendert hat: frueher lag dort
+// die rohe Bewertung, jetzt der fertige Punkt oder die fertige Luecke. Ohne
+// diese Erhoehung wurde ein alter Lauf nicht verworfen, sondern still falsch
+// gelesen, und die Seite bekam eine Matrix ohne Punkte und ohne Luecken.
+// Eine Formatenderung ohne Versionserhoehung ist genau der stille Fehler,
+// gegen den dieses Produkt antritt.
+export const SCHEMA_VERSION = 2;
 
 export function processKey(processId) {
   return `${PROCESS_KEY_PREFIX}${processId}`;

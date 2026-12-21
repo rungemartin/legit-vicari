@@ -178,3 +178,17 @@ test('Keine Gedankenstriche in den Formulierungen', () => {
     assert.ok(!text.includes('\u2014') && !text.includes('\u2013'), text);
   }
 });
+
+test('Ein Lauf im alten Format wird verworfen, nicht halb gelesen', async () => {
+  // Der Fehler, der eine Stunde gekostet hat: das Format eines
+  // Prozesseintrags hat sich geaendert, die Schemaversion nicht. Ein alter
+  // Lauf wurde daraufhin nicht verworfen, sondern still falsch gelesen, und
+  // die Seite bekam eine Matrix ohne Punkte und ohne Luecken.
+  const storage = fakeStorage();
+  await storage.set(RUN_KEY, {
+    schemaVersion: SCHEMA_VERSION - 1,
+    computedAt: '2026-12-21T09:00:00.000Z',
+    processIds: ['p1'],
+  });
+  assert.equal(await loadRun(storage), null);
+});
