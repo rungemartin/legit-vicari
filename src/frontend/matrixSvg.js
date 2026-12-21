@@ -34,6 +34,9 @@ const INK = '#172B4D';
 // Grau fuer das Kreuz der nicht bewerteten Zeilen: sichtbar, aber ohne die
 // Dringlichkeit der farbigen Punkte. Hier gibt es nichts zu alarmieren.
 const GAP_MARK = '#8590A2';
+// Erfuellte Pruefung gefuellt, nicht erfuellte als leerer Umriss.
+const CHECK_PASS = '#44546F';
+const CHECK_FAIL = '#B3B9C4';
 const MUTED = '#626F86';
 const GRID = '#DFE1E6';
 const DANGER_FILL = '#FFF0EB';
@@ -284,6 +287,70 @@ const MARKER_MAX_RADIUS = 11;
 // war. Gar keine Marke waere auch falsch, dann ruecken die Zeilen gegenueber
 // der Tabelle darueber ein. Die Nummer laeuft durch, das Kreuz sagt, dass zu
 // dieser Nummer kein Punkt gehoert.
+// Die fuenf Absicherungspruefungen als Reihe kleiner Felder (US-23).
+//
+// Das Ticket verlangt, dass nicht erfuellte Pruefungen genauso sichtbar sind
+// wie erfuellte. Eine Prozentzahl leistet das nicht: "20%" sagt, dass etwas
+// fehlt, aber nicht was. Fuenf Felder in fester Reihenfolge sagen es, und die
+// Reihenfolge steht bereits im Erklaertext unter der Matrix.
+//
+// Quadrate, keine Kreise: in der Flaeche bedeutet ein hohler Kreis "duenne
+// Datenlage", und dieselbe Form hier mit anderer Bedeutung waere eine Falle.
+// Gefuellt heisst erfuellt, leer heisst nicht erfuellt. Kein Rot: das Fehlen
+// einer Pruefung ist ein Befund, kein Alarm, und die Zeile traegt ihre
+// Dringlichkeit schon im Risikowert.
+export const CHECK_ORDER = [
+  'docExists',
+  'docReviewedWithin12Months',
+  'docExecutable',
+  'multipleExecutors',
+  'deputyNamed',
+];
+
+export const CHECK_WORDING = {
+  docExists: 'documentation exists',
+  docReviewedWithin12Months: 'reviewed in the last twelve months',
+  docExecutable: 'executable',
+  multipleExecutors: 'a second person carries a share',
+  deputyNamed: 'a deputy is named',
+};
+
+const CHECK_BOX = 13;
+const CHECK_GAP = 4;
+export const CHECKS_WIDTH = CHECK_ORDER.length * CHECK_BOX + (CHECK_ORDER.length - 1) * CHECK_GAP;
+export const CHECKS_HEIGHT = CHECK_BOX;
+
+export function coverageChecksSvg(checks) {
+  const boxes = CHECK_ORDER.map((name, i) => {
+    const x = i * (CHECK_BOX + CHECK_GAP);
+    return checks?.[name]
+      ? `<rect x="${x}" y="0" width="${CHECK_BOX}" height="${CHECK_BOX}" rx="2.5" ` +
+          `fill="${CHECK_PASS}"/>`
+      : `<rect x="${x + 0.75}" y="0.75" width="${CHECK_BOX - 1.5}" height="${CHECK_BOX - 1.5}" ` +
+          `rx="2" fill="none" stroke="${CHECK_FAIL}" stroke-width="1.5"/>`;
+  }).join('');
+
+  const passed = CHECK_ORDER.filter((n) => checks?.[n]).length;
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CHECKS_WIDTH} ${CHECKS_HEIGHT}" ` +
+    `width="${CHECKS_WIDTH}" height="${CHECKS_HEIGHT}" role="img" ` +
+    `aria-label="${passed} of ${CHECK_ORDER.length} safety checks met">${boxes}</svg>`
+  );
+}
+
+export function coverageChecksDataUri(checks) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(coverageChecksSvg(checks))}`;
+}
+
+// Nennt die fehlenden Pruefungen beim Namen. Ohne diesen Satz muesste ein
+// Leser die Reihenfolge aus dem Erklaertext abzaehlen.
+export function checksWording(checks) {
+  const missing = CHECK_ORDER.filter((n) => !checks?.[n]).map((n) => CHECK_WORDING[n]);
+  if (missing.length === 0) return 'All five safety checks are met.';
+  return `Missing: ${missing.join(', ')}.`;
+}
+
 export function gapMarkerSvg(rank) {
   const cy = MARKER_HEIGHT / 2;
   const cx = MARKER_WIDTH - MARKER_MAX_RADIUS - 2;
