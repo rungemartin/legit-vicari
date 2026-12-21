@@ -205,6 +205,26 @@ export async function fetchProcessInputs({
   // Serviceprozess. Fehlt er, ist das Projekt kein Service-Projekt, und der
   // Vorgangstyp ist die nächstbeste Einheit. Welche es war, steht in
   // `groupedBy`, damit die Oberfläche es benennen kann.
+  // Welche Kontotypen ueberhaupt vorkommen.
+  //
+  // Die Liste der Nicht-Personen oben ist eine Annahme ueber Jira, und
+  // Annahmen ueber fremde Systeme gehoeren gemessen. Taucht hier ein Typ auf,
+  // den die App nicht kennt, zaehlt sie ihn als Person, und ein Agent saehe
+  // aus wie ein Mensch mit einem Kopfmonopol. Die Zahl steht deshalb in den
+  // Diagnosedaten und damit auf der Seite.
+  const accountTypes = {};
+  const seen = (type) => {
+    const key = type ?? 'unknown';
+    accountTypes[key] = (accountTypes[key] ?? 0) + 1;
+  };
+  for (const { issue, changelog } of items) {
+    seen(issue.fields?.assignee?.accountType);
+    const histories = Array.isArray(changelog)
+      ? changelog
+      : (changelog?.histories ?? changelog?.values ?? []);
+    for (const history of histories) seen(history?.author?.accountType);
+  }
+
   const groupedBy = requestTypeFieldId ? 'requestType' : 'issueType';
   const groups = new Map();
   for (const item of items) {
@@ -244,6 +264,8 @@ export async function fetchProcessInputs({
       refetchedChangelogs,
       requestTypeFieldId,
       groupedBy,
+      accountTypes,
+      appAccountTypes: APP_ACCOUNT_TYPES,
       statusCategoryCount: Object.keys(statusCategories).length,
     },
   };

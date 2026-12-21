@@ -148,6 +148,19 @@ export function runWording(matrix) {
   } else {
     parts.push('no space chosen, so documentation was not searched');
   }
+  // Welche Kontotypen vorkamen, und welche davon als Automation galten.
+  // Ohne diese Angabe ist nicht zu sehen, ob ein Agent als Maschine oder als
+  // Mensch gezaehlt wurde, und das veraendert jede Zahl der Zeile darueber.
+  if (d.accountTypes && Object.keys(d.accountTypes).length > 0) {
+    const known = new Set(d.appAccountTypes ?? []);
+    const asMachines = Object.keys(d.accountTypes).filter((t) => known.has(t));
+    const asPeople = Object.keys(d.accountTypes).filter((t) => !known.has(t));
+    parts.push(
+      `account types seen: ${asPeople.join(', ') || 'none'} counted as people` +
+        (asMachines.length > 0 ? `, ${asMachines.join(', ')} as automation` : ''),
+    );
+  }
+
   if (d.statedProcessCount > 0) {
     parts.push(`${d.statedProcessCount} process${d.statedProcessCount === 1 ? '' : 'es'} with stated coverage`);
   }

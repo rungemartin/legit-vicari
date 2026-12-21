@@ -57,3 +57,27 @@ test('Keine Gedankenstriche im Satz', () => {
   });
   assert.ok(!text.includes('\u2014') && !text.includes('\u2013'), text);
 });
+
+test('Die Zeile sagt, welche Kontotypen als Menschen und welche als Automation zaehlten', () => {
+  const text = runWording({
+    diagnostics: {
+      issueCount: 43,
+      pages: 1,
+      accountTypes: { atlassian: 30, app: 12, agent: 1 },
+      appAccountTypes: ['app'],
+    },
+  });
+  assert.ok(text.includes('atlassian'), text);
+  assert.ok(text.includes('agent'), text);
+  assert.ok(text.includes('as automation'), text);
+  // Der entscheidende Punkt: ein unbekannter Typ steht bei den Menschen,
+  // damit sichtbar ist, dass er als Person gezaehlt wurde.
+  const peoplePart = text.slice(text.indexOf('account types seen'), text.indexOf('counted as people'));
+  assert.ok(peoplePart.includes('agent'), peoplePart);
+  assert.ok(!peoplePart.includes('app,'), peoplePart);
+});
+
+test('Ohne Kontotypen bleibt die Zeile unveraendert', () => {
+  const text = runWording({ diagnostics: { issueCount: 5, pages: 1 } });
+  assert.ok(!text.includes('account types'), text);
+});
