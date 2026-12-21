@@ -297,6 +297,7 @@ const App = () => {
   // `created` haelt die angelegte Seite samt Adresse, damit der Knopf danach
   // nicht erneut anbietet, was schon getan ist.
   const [spaces, setSpaces] = useState(null);
+  const [spacesError, setSpacesError] = useState(null);
   const [space, setSpace] = useState(null);
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(null);
@@ -312,9 +313,17 @@ const App = () => {
     // Die Bereiche erst hier holen, nicht beim Laden der Seite. Wer die
     // Vorschau nie oeffnet, loest auch keinen Confluence-Aufruf aus.
     if (spaces === null) {
+      // Den Fehler nicht in eine leere Liste verwandeln. Die erste Fassung tat
+      // das, und auf dem Bildschirm stand dann "kein Bereich lesbar", obwohl
+      // der Aufruf gescheitert war. Eine falsche Erklaerung ist schlimmer als
+      // gar keine: sie schickt den Leser in die falsche Richtung.
+      setSpacesError(null);
       invoke('listSpaces')
         .then(setSpaces)
-        .catch(() => setSpaces([]));
+        .catch((cause) => {
+          setSpaces([]);
+          setSpacesError({ detail: errorDetail(cause) });
+        });
     }
     invoke('getHandoverPage')
       .then(setHandover)
@@ -810,9 +819,15 @@ const App = () => {
       <ModalTransition>
         {handover && (
           <Modal onClose={() => setHandover(null)} width="large" shouldScrollInViewport>
+            {/* Titel in den Kopf statt in den Rumpf. Als erste Zeile des
+                Rumpfes klebte er am oberen Rand des Dialogs, weil der Rumpf
+                dort keine Polsterung hat. Die Detailansicht nutzt denselben
+                Aufbau, damit beide Dialoge gleich aussehen. */}
+            <ModalHeader>
+              <ModalTitle>{handover.title}</ModalTitle>
+            </ModalHeader>
             <ModalBody>
               <Stack space="space.200">
-                <Heading size="large">{handover.title}</Heading>
                 <Text color="color.text.subtle">{handover.lead}</Text>
                 {handover.sections.map((section) => (
                   <Stack key={section.heading} space="space.100">
@@ -876,10 +891,25 @@ const App = () => {
                   </Inline>
                 )}
 
-                {spaces !== null && spaces.length === 0 && !created && (
+                {spacesError && !created && (
+                  <SectionMessage appearance="warning" title="The spaces could not be read">
+                    <Stack space="space.100">
+                      <Text>
+                        This usually means the app was deployed with the new permissions but the
+                        installation was not upgraded yet. Run forge install --upgrade and accept
+                        the two Confluence permissions.
+                      </Text>
+                      {spacesError.detail && (
+                        <Text color="color.text.subtle">{spacesError.detail}</Text>
+                      )}
+                    </Stack>
+                  </SectionMessage>
+                )}
+
+                {!spacesError && spaces !== null && spaces.length === 0 && !created && (
                   <Text color="color.text.subtle">
-                    No Confluence space could be read. Vicari creates the page as you, so it can
-                    only write where you could write yourself.
+                    No Confluence space was returned. Vicari creates the page as you, so it only
+                    sees spaces you can see yourself.
                   </Text>
                 )}
 
