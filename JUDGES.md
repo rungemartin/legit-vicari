@@ -17,8 +17,8 @@ same scoring code either way.
 
 ## Install
 
-1. Open the [installation link](https://developer.atlassian.com/console/install/b2e81e80-b141-4cec-a3ac-8a66ff3df0e5?signature=AYABeEYZHOl5ti6EWE8OTuBYaBsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVqEIVraB%2BPAUzb0i5D3x0wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNkEAfABQeSTQZqR3QIBEIA7Sg75AA6fNQDR0K8jpNDrGGwkFWc0EYEK%2Ft1vnLy1R7JIZprao9On0W7SVfbYoZRx8Sxj7GBayceC1icAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGPluEMs%2FN%2F8xsjnGQannc0AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDN8kmII6iEHs%2F55AAgEQgDsGnS6Ie5g4dGIMmOo5WmG43ApAtP1GZOwWuNPfx3M34afXhYEzrI%2FXBSb3bL3yNeU4sKPSkGPth5u%2BVgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWc86Remlh7yjcKMAaTZPbkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxjMbiofCbZkuwHMnQCARCAO3WoOF7cDDQlrYUJaHjXgaCwGio%2Fs82FuXGuYr8YZbhDFYvT1MPPhKFAqKxVGxhWeMAa6rJdn5ubfr1%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOUfHRMVJhz5KDEY%2Fc6atbX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLJtDXig%2BdMZ2jTHIven%2B3dehqJc%2Bxh%2BnQ2G3xGSpyYhePDAn7rLB2r13jppXRRxPBFlHKj3VAXj2orw7b9%2F2LzkNY%3D&product=jira)
-2. Choose a site you administer. Jira is the only product needed.
+1. Open the [installation link](https://developer.atlassian.com/console/install/b2e81e80-b141-4cec-a3ac-8a66ff3df0e5?signature=AYABeC26ICGQZqRUdTLdBTg8wysAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBar9IN%2BIoTpHEDQZ66KcZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDL2WMWWr7RyDeJ%2BkkAIBEIA73WduRQ7qczqypsXlU%2FXe1w%2BsWXx%2BcrVPKtaeshDB%2FIiM%2BcfQmpG7hjC%2FQZVmLKHL2xWapQTzeu%2F%2FiyUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFXJ1cWDi2LV02Koq5EkvsMAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMIy58d9lSUNrnC%2BVDAgEQgDun1ZbhegfKxLI2SQMUXIG5oU5swZd%2B9DwBHnuuS1jBRUS%2BY%2Ff17U%2BMPYOigTcSdDpFJB%2BD14KuviVLYgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEARRtOO4ElymIjkQs%2FoumbwYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwKLqcEFTZvRGIAsIcCARCAO0UNBZ4x8PHMO44NJXHxtV1E045diSbgXYNU%2FyiHTAw8yOCP2TJFuHdbg8HBw7hJtR1hTya0pW%2FCG5yaAgAAAAAMAAAQAAAAAAAAAAAAAAAAANTj7EmPzoMkQYUgGmjt3sX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLzstzHHzOJR%2FJaaTPqBnUPJtIPZp5n3mXivzZcjhBp%2Fe0cMzOszcADq%2BOtvrygBWOCZ6Ffxdk0xYsNkQvklTD4wpk%3D&product=jira&product=confluence)
+2. Choose a site you administer. In the same dialog, leave **Confluence** ticked: Jira is what the app installs on, Confluence is an optional connection that unlocks the documentation search and the handover page. Unticking it installs a working app without those two.
 3. Approve the five permissions. Each exists for one named feature, and
    `PRIVACY.md` lists them one by one: reading work items and their changelog
    from a project you open, reading pages in a knowledge base space you pick,
@@ -32,12 +32,12 @@ same scoring code either way.
 That is the whole setup for the page itself. No configuration, no admin page,
 nothing to switch on.
 
-**For the documentation axis and the handover page, connect Confluence as
-well.** The app declares Jira as required and Confluence as optional, so the
-install link gives you Jira in one click and most of the app works without
-Confluence. Install it on Confluence too, from the same app in your site's app
-management, and the handover page and the documentation search become
-available. Without it the handover opens as a preview only.
+**Confluence is the tick box in the install dialog**, not a second trip. The
+app declares Jira as required and Confluence as optional, so it installs and
+runs on a Jira-only site. With Confluence connected you also get the
+documentation search and the handover page written into a space you choose.
+Without it the handover opens as a preview only, and the create button says so
+rather than failing.
 
 ## What you will see, and why it opens on demo data
 
