@@ -111,9 +111,13 @@ export function contributorSentence({ shareDistribution, effectiveContributors }
 // Woher die Konzentrationszahl stammt. Ohne diesen Satz liest ein Nutzer jede
 // Zahl als Messung der Haltezeit, auch die, die aus dem Changelog ersatzweise
 // gerechnet wurde.
+// Alle drei Fassungen muessen in den Satz "This reading is ..." passen. Die
+// erste Fassung von changelogActors begann mit "the assignee field was not
+// maintained", und auf dem Bildschirm stand dann "This reading is the assignee
+// field was not maintained, so ...".
 export const BASIS_WORDING = {
   holderTime: 'measured from how long each person held the work item',
   changelogActors:
-    'the assignee field was not maintained, so this was computed from who appears in the changelog instead',
-  none: 'no basis was found to compute this',
+    'computed from who appears in the changelog, because the assignee field was not maintained',
+  none: 'not available: no basis was found to compute it',
 };

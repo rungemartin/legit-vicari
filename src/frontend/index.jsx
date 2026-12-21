@@ -620,9 +620,12 @@ const App = () => {
                   {/* Die Rechnung im Klartext. Ohne sie ist 0.78 ein Orakel. */}
                   <Text>{scoreFormula(detail)}</Text>
                   <Text color="color.text.subtle">
-                    Criticality weighs volume and impact. Concentration is the share held by the
-                    top person. The unprotected share is what the five safety checks leave open.
-                    A process can be critical and still score low, if it is protected.
+                    Criticality combines three weighted factors: volume at 30%, a compliance
+                    flag at 30%, and impact if the process fails at 40%. Volume counts
+                    logarithmically and deliberately low, because one-person dependencies sit in
+                    the low-volume processes. Concentration is the share held by the top person,
+                    and the unprotected share is what the five safety checks leave open. A process
+                    can be critical and still score low, if it is protected.
                   </Text>
                 </Stack>
 
