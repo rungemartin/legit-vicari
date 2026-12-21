@@ -65,6 +65,42 @@ instances, over fifty thousand work items, and the dataset is tested against
 those measured corridors. The scoring code is identical to what would run
 against live data; only the source of the executions differs.
 
+## Agents do the work now, and that breaks the usual reading
+
+This is the part worth your attention, because every tool in this category was
+designed before agents closed tickets.
+
+A knowledge risk tool asks who could leave. It assumes the people doing the
+work are people. On a modern service desk a growing share of the executions
+belongs to automation and to agents, and there are three ways to get that
+wrong:
+
+1. **Count the agent as a person.** The process then looks like a perfect
+   single person dependency: one actor, hundred percent of the handling time.
+   It is the worst kind of false alarm, because it points at somebody who is
+   not there.
+2. **Drop the agent's work.** The process loses most of its volume, its
+   criticality falls, and it slides out of the ranking. A process that runs
+   two hundred times a year becomes invisible because a machine ran it.
+3. **Read automation as safety.** It is not. Nobody leaving does not mean
+   nothing is at risk: when the automation breaks, the knowledge to run the
+   process by hand may already be gone, and often the knowledge of what the
+   automation does is itself held by one person.
+
+Vicari takes the third reading seriously. App and agent accounts are removed
+from the people in the concentration measure, so they never produce a phantom
+key person. Their share is reported separately on the process, as an
+`Automated 62%` badge. The risk does not disappear, it changes shape, and the
+page says which shape.
+
+**And it shows its own assumption.** Which account types count as automation is
+an assumption about Jira, not a fact Vicari owns. So each reading reports the
+account types it actually saw and which of them it treated as machines, in the
+line under the data source. If your site uses an account type Vicari does not
+know, you see it sitting among the people rather than finding out later that a
+number was wrong. That line is there for the same reason as the rest of this
+app: a number you cannot check is not worth more than no number.
+
 ## What to look at
 
 **The concentration column, and the dark mark on each bar.** The bar fills to

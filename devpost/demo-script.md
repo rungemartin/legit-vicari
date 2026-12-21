@@ -6,7 +6,7 @@
 
 **Language:** English.
 
-> **Checked against the running app on 21 Dec 2026, after the page changed.** The two concentration columns are now one column with a bar; the page has a **Live mode** switch, a **Safety checks** column, a **Not scored** table and a computed date. Shots 2, 3, 4, 6, 8 and 9 were rewritten for it. If the page looks different from what a shot describes, trust the page and tell whoever wrote this.
+> **Third pass, 21 Dec 2026, 12:50.** Since the last pass the app gained: a **detail view** on each process name, the **handover page written into Confluence** (not just a preview), a working **Live mode** that reads the instance, an **Automated** badge for agent and app work, and a line that reports what each reading actually did. Shots 11 to 14 are new or rewritten. **The old instruction "do not mention Confluence" is gone: writing the page is now the ending of the film.** If the page looks different from what a shot describes, trust the page.
 
 **Speaker:** Martin Runge. Speak the lines; do not read them off the screen.
 
@@ -38,7 +38,7 @@ Do this with the recorder still off.
 1. Use the demo Jira site only. Light theme. The matrix uses fixed colours and does not follow dark mode.
 2. Open a project whose left sidebar shows **Knowledge risk**. No customer names, no other people’s names, no other sites in view.
    **Collapse the Jira sidebar before you record.** It lists your other projects by name, and those names go out on a public YouTube video.
-3. Browser window wide enough that the **full 900-pixel matrix** is visible, including point **1** on the far right and the label **One person, no safety net**. If that label is cut off, the window is too narrow.
+3. Browser window wide enough that the **full 1200-pixel matrix** is visible, including point **1** on the far right and the label **One person, no safety net**. If that label is cut off, the window is too narrow. Matrix, prose and table now share one width: if they do not line up on your screen, the window is too narrow.
 4. Zoom 100%. Hide the bookmarks bar. One tab only.
 5. Open **Knowledge risk**. You may start Loom before the spinner finishes; trim that wait later. Confirm you see:
    - **Demo data**
@@ -184,10 +184,21 @@ The score is the diagnosis. This page is the treatment.
 3. **Documentation that exists** — *None was found.*
 4. **What is missing, and what to do about it** — the three actions.
 
-Stop before the footer if you can. If the footer *This is a preview. Writing it to Confluence is the next step.* comes into view, do not mention Confluence.
+Scroll to the footer. Pick a space in the selector, press **Create this page in Confluence**, and let the link appear.
 
 **Say:**  
-It drafts a handover for the process at the top. Why it was flagged. Who is involved: the name column is empty on purpose. Vicari stores no names. It names the process. A person fills in who. Then what documentation exists, what is missing, and what to do about it.
+It drafts a handover for that process. Why it was flagged. Who is involved: the name column is empty on purpose. Vicari stores no names. It names the process, a person fills in who. Then what documentation exists, what is missing, and what to do about each gap. And then it writes that page into Confluence, as me, into a space I choose.
+
+### 11b · agents and automation · 20s
+
+**Ready:** Back on the page, Live mode on, a reading done. A row carrying an **Automated** badge in view. If no row carries one on your site, use the data source line instead and say the same thing from it.
+
+**Screen:** Point at the badge, then at the line under the data source that names the account types.
+
+**Say:**  
+Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. The risk does not disappear, it changes shape: when nobody left, but nobody understands the automation either, that is still knowledge risk. And which accounts count as machines is an assumption about Jira, so every reading says which account types it saw and how it treated them.
+
+**Why this shot exists:** it is the one thing in the film that only matters in 2026. Do not cut it for time; cut shot 12 instead.
 
 ### 12 · 3:28–3:42 · 14s
 
@@ -233,7 +244,9 @@ Below the table, Not scored: Physical access badge. No executions in this window
 
 The score is the diagnosis. This page is the treatment.
 
-It drafts a handover for the process at the top. Why it was flagged. Who is involved: the name column is empty on purpose. Vicari stores no names. It names the process. A person fills in who. Then what documentation exists, what is missing, and what to do about it.
+It drafts a handover for that process. Why it was flagged. Who is involved: the name column is empty on purpose. Vicari stores no names. It names the process, a person fills in who. Then what documentation exists, what is missing, and what to do about each gap. And then it writes that page into Confluence, as me, into a space I choose.
+
+Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. The risk does not disappear, it changes shape: when nobody left, but nobody understands the automation either, that is still knowledge risk. And which accounts count as machines is an assumption about Jira, so every reading says which account types it saw and how it treated them.
 
 Who closes a ticket is often not who handled it. Vicari ranks the processes that depend on one person, and turns the top finding into a page someone can act on.
 
