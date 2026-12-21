@@ -751,30 +751,14 @@ const App = () => {
         </Box>
       )}
 
+      {/* Bewusst nur Text in einem Kasten, keine SectionMessage. Jede
+          zusaetzliche Komponente im Fehlerfall ist eine, die im Fehlerfall
+          selbst scheitern kann, und dann sieht niemand mehr, was los war. */}
       {liveError && (
         <Box xcss={proseWidth}>
-          <SectionMessage appearance="error" title="This instance could not be read">
-            <Stack space="space.100">
-              <Text>
-                Nothing was stored, and the previous reading, if there was one, is untouched.
-              </Text>
-              {/* Die Einzelheit nur zeigen, wenn es eine gibt. `errorDetail`
-                  gibt null zurueck, wenn nichts Lesbares uebrig bleibt, und
-                  ein null-Kind reisst das Rendern ab: die Seite wurde weiss.
-                  Jede andere Fehlerstelle der Seite prueft das, diese nicht,
-                  und genau das war der Fehler. */}
-              {liveError.detail && (
-                <Text color="color.text.subtle">{liveError.detail}</Text>
-              )}
-              {/* Der wahrscheinlichste Grund, und einer, den ein Mensch
-                  beheben kann. Die Berechtigungen fuer Lesen und Ablegen
-                  kommen erst mit einer erneuten Installation an. */}
-              <Text color="color.text.subtle">
-                If this app was just updated, its new permissions may not be installed on this
-                site yet. A site administrator installs them once.
-              </Text>
-            </Stack>
-          </SectionMessage>
+          <Text color="color.text.danger">
+            {`This instance could not be read. ${liveError.detail ?? 'No further detail was returned.'} Nothing was stored. If the app was just updated, its new permissions may not be installed on this site yet.`}
+          </Text>
         </Box>
       )}
 
