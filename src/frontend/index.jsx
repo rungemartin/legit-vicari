@@ -311,6 +311,9 @@ const App = () => {
   // dass nichts da ist. Ohne das blitzt das Einrichtungsfeld auf und wird
   // vom gespeicherten Lauf wieder verdraengt.
   const [liveLookupDone, setLiveLookupDone] = useState(false);
+  // Diagnose des Select-Absturzes: je Knopf eine Variante, je Variante genau
+  // eine Variable anders. Was kracht, ist die Ursache.
+  const [variant, setVariant] = useState(null);
   // Das Projekt, in dem die Seite steht. Kommt aus dem Kontext, nicht aus
   // einer Eingabe: es gibt genau eines, und danach zu fragen waere eine
   // Frage, deren Antwort die App schon kennt.
@@ -429,6 +432,7 @@ const App = () => {
 
   const switchToLive = () => {
     setLiveChecked(true);
+    ensureSpaces();
     setLiveError(null);
     ensureSpaces();
     if (liveMatrix) {
@@ -754,19 +758,83 @@ const App = () => {
       {liveChecked && liveLookupDone && (
         <Box xcss={proseWidth}>
           <Stack space="space.150">
-            <LoadingButton
-              appearance="primary"
-              isLoading={recomputing}
-              isDisabled={projectKey === null}
-              onClick={recompute}
-            >
-              {liveMatrix ? 'Read this instance again' : 'Read this instance'}
-            </LoadingButton>
-            <Text color="color.text.subtle">
-              Reads the last twelve months of this project from Jira and scores it. Documentation
-              is not searched in this version, so the coverage axis stays empty. That is different
-              from finding no documentation.
+            <Text weight="bold">
+              {`Select diagnostics. ${spaces === null ? 'spaces still loading' : `${spaces.length} spaces loaded`}. Click one at a time.`}
             </Text>
+            <Inline space="space.100" alignBlock="center" shouldWrap>
+              <Button onClick={() => setVariant('A')}>A bare Select</Button>
+              <Button onClick={() => setVariant('B')}>B Select in Box</Button>
+              <Button onClick={() => setVariant('C')}>C Inline, no shouldWrap</Button>
+              <Button onClick={() => setVariant('D')}>D Inline, shouldWrap</Button>
+              <Button onClick={() => setVariant(null)}>reset</Button>
+            </Inline>
+            <Text color="color.text.subtle">{`showing: ${variant ?? 'nothing'}`}</Text>
+
+            {/* A: nackter Select, echte Optionen, direktes Kind des Stacks. */}
+            {variant === 'A' && (
+              <Select
+                appearance="default"
+                spacing="compact"
+                placeholder="A"
+                options={(spaces ?? []).map((sp) => ({ label: `${sp.name} (${sp.key})`, value: sp.id }))}
+                value={kbSpace}
+                onChange={setKbSpace}
+              />
+            )}
+
+            {/* B: derselbe Select, aber im Box mit fester Breite. */}
+            {variant === 'B' && (
+              <Box xcss={spacePicker}>
+                <Select
+                  appearance="default"
+                  spacing="compact"
+                  placeholder="B"
+                  options={(spaces ?? []).map((sp) => ({ label: `${sp.name} (${sp.key})`, value: sp.id }))}
+                  value={kbSpace}
+                  onChange={setKbSpace}
+                />
+              </Box>
+            )}
+
+            {/* C: Box und Knopf in einem Inline, ohne shouldWrap. Genau der
+                Aufbau, der gekracht ist. */}
+            {variant === 'C' && (
+              <Inline space="space.100" alignBlock="center">
+                <Box xcss={spacePicker}>
+                  <Select
+                    appearance="default"
+                    spacing="compact"
+                    placeholder="C"
+                    options={(spaces ?? []).map((sp) => ({ label: `${sp.name} (${sp.key})`, value: sp.id }))}
+                    value={kbSpace}
+                    onChange={setKbSpace}
+                  />
+                </Box>
+                <LoadingButton appearance="primary" isLoading={false} onClick={() => {}}>
+                  Read this instance
+                </LoadingButton>
+              </Inline>
+            )}
+
+            {/* D: wie C, aber mit shouldWrap. Der Aufbau, der im
+                Uebergabedialog funktioniert. */}
+            {variant === 'D' && (
+              <Inline space="space.100" alignBlock="center" shouldWrap>
+                <Box xcss={spacePicker}>
+                  <Select
+                    appearance="default"
+                    spacing="compact"
+                    placeholder="D"
+                    options={(spaces ?? []).map((sp) => ({ label: `${sp.name} (${sp.key})`, value: sp.id }))}
+                    value={kbSpace}
+                    onChange={setKbSpace}
+                  />
+                </Box>
+                <LoadingButton appearance="primary" isLoading={false} onClick={() => {}}>
+                  Read this instance
+                </LoadingButton>
+              </Inline>
+            )}
           </Stack>
         </Box>
       )}
