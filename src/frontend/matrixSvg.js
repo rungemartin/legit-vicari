@@ -31,6 +31,9 @@ const PLOT_H = H - PAD.top - PAD.bottom;
 // das hinnehmbar, fuer die Marketplace-Version nicht: dann braucht es zwei
 // Fassungen oder doch den Frame.
 const INK = '#172B4D';
+// Grau fuer das Kreuz der nicht bewerteten Zeilen: sichtbar, aber ohne die
+// Dringlichkeit der farbigen Punkte. Hier gibt es nichts zu alarmieren.
+const GAP_MARK = '#8590A2';
 const MUTED = '#626F86';
 const GRID = '#DFE1E6';
 const DANGER_FILL = '#FFF0EB';
@@ -274,6 +277,35 @@ const MARKER_MAX_RADIUS = 11;
  * @param {object} point Ein Eintrag aus matrix.points
  * @param {number} rank  Platz in der Rangfolge, beginnend bei 1
  */
+// Ein Kreuz statt eines Punktes fuer die Prozesse ohne Wert.
+//
+// Ein grauer Punkt wuerde eine Stelle in der Flaeche behaupten, die es nicht
+// gibt: diese Prozesse stehen nirgends in der Matrix, weil nichts zu messen
+// war. Gar keine Marke waere auch falsch, dann ruecken die Zeilen gegenueber
+// der Tabelle darueber ein. Die Nummer laeuft durch, das Kreuz sagt, dass zu
+// dieser Nummer kein Punkt gehoert.
+export function gapMarkerSvg(rank) {
+  const cy = MARKER_HEIGHT / 2;
+  const cx = MARKER_WIDTH - MARKER_MAX_RADIUS - 2;
+  const arm = 5;
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARKER_WIDTH} ${MARKER_HEIGHT}" ` +
+    `width="${MARKER_WIDTH}" height="${MARKER_HEIGHT}" role="img" ` +
+    `aria-label="Row ${rank}, no point in the matrix">` +
+    `<text x="16" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="700" fill="${INK}" ` +
+    `font-family="-apple-system, system-ui, sans-serif">${rank}</text>` +
+    `<path d="M ${cx - arm} ${cy - arm} L ${cx + arm} ${cy + arm} ` +
+    `M ${cx + arm} ${cy - arm} L ${cx - arm} ${cy + arm}" ` +
+    `stroke="${GAP_MARK}" stroke-width="2" stroke-linecap="round"/>` +
+    `</svg>`
+  );
+}
+
+export function gapMarkerDataUri(rank) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(gapMarkerSvg(rank))}`;
+}
+
 export function rowMarkerSvg(point, rank) {
   const fill = pointColor(point);
   const r = (radius(point.criticality) * MARKER_MAX_RADIUS) / MAX_RADIUS;

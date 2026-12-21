@@ -41,6 +41,7 @@ import {
   matrixDataUri,
   MATRIX_WIDTH,
   rowMarkerDataUri,
+  gapMarkerDataUri,
   MARKER_WIDTH,
   concentrationBarDataUri,
   BAR_WIDTH,
@@ -141,8 +142,8 @@ const asIndex = (value) => value.toFixed(2);
 // wiederholt statt importiert: ein Import würde die ganze Scoring-Schicht in das
 // Frontend-Bundle ziehen, obwohl das Frontend nur zwei Beschriftungen braucht.
 const GAP_REASONS = {
-  noExecutionsInWindow: 'no executions in this window, so there is nothing to measure yet.',
-  noActorData: 'executions were found, but none of them says who did the work.',
+  noExecutionsInWindow: 'No executions in this window, so there is nothing to measure yet.',
+  noActorData: 'Executions were found, but none of them says who did the work.',
 };
 
 // Ein Block der Übergabeseite als UI-Kit-Komponenten. Dieselbe Struktur, die
@@ -561,19 +562,65 @@ const App = () => {
             These processes are kept out of the ranking on purpose. A score of zero would read as
             &quot;no risk&quot;, and that is not what is known about them.
           </Text>
-          {matrix.dataGaps.map((gap) => (
-            // Ein Textfluss statt drei Elemente in einem Inline. Nebeneinander
-            // gesetzt finden Lozenge und zwei Texte keine gemeinsame
-            // Grundlinie, und der Satz sass sichtbar tiefer als der Name.
-            // Text nimmt Lozenge laut Dokumentation inline auf. Der
-            // Prozessname verliert dabei seine Fettung; der Doppelpunkt
-            // trennt ihn deutlich genug, und das Kennzeichen zieht ohnehin
-            // das Auge.
-            <Text key={gap.processId}>
-              <Lozenge appearance="default">No data</Lozenge> {gap.label}:{' '}
-              {GAP_REASONS[gap.reason]}
-            </Text>
-          ))}
+          {/* Dieselbe Tabellenform wie oben, mit denselben Breiten fuer die
+              ersten beiden Spalten, damit Marke und Name untereinander stehen.
+              Eine andere Form haette diesen Block wie eine Fussnote aussehen
+              lassen, und genau das ist er nicht: es sind Prozesse, ueber die
+              nichts bekannt ist, und das ist eine eigene Aussage. */}
+          <DynamicTable
+            head={{
+              cells: [
+                { key: 'marker', content: '', width: 5 },
+                { key: 'process', content: 'Process', width: 30 },
+                { key: 'reason', content: 'Why there is no score', width: 51 },
+              ],
+            }}
+            rows={matrix.dataGaps.map((gap, index) => {
+              // Die Nummer laeuft hinter den bewerteten Zeilen weiter, damit
+              // die Metazeile aufgeht: zehn Prozesse, neun bewertet, einer
+              // ohne Wert. Das Kreuz haelt sie davon ab, als Rang zehn
+              // gelesen zu werden.
+              const rank = matrix.points.length + index + 1;
+              return {
+                key: gap.processId,
+                cells: [
+                  {
+                    key: 'marker',
+                    content: (
+                      <Box xcss={cellPad}>
+                        <Image
+                          src={gapMarkerDataUri(rank)}
+                          alt={`Row ${rank}, no point in the matrix`}
+                          width={MARKER_WIDTH}
+                        />
+                      </Box>
+                    ),
+                  },
+                  {
+                    key: 'process',
+                    content: (
+                      <Box xcss={cellPad}>
+                        <Stack space="space.050">
+                          <Text weight="bold">{gap.label}</Text>
+                          <Inline space="space.050" alignBlock="center">
+                            <Lozenge appearance="default">No data</Lozenge>
+                          </Inline>
+                        </Stack>
+                      </Box>
+                    ),
+                  },
+                  {
+                    key: 'reason',
+                    content: (
+                      <Box xcss={cellPad}>
+                        <Text color="color.text.subtle">{GAP_REASONS[gap.reason]}</Text>
+                      </Box>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         </Stack>
       )}
 
