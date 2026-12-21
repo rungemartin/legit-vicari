@@ -19,6 +19,7 @@ import ForgeReconciler, {
   Heading,
   Image,
   Inline,
+  Label,
   List,
   ListItem,
   LoadingButton,
@@ -31,6 +32,7 @@ import ForgeReconciler, {
   Spinner,
   Stack,
   Text,
+  Toggle,
   Tooltip,
   xcss,
 } from '@forge/react';
@@ -398,6 +400,36 @@ const App = () => {
         it. The dark mark on each bar is where the assignee view puts it. The further it sits from
         the end of the bar, the more that view misses.
         </Text>
+      </Box>
+
+      {/* US-28: der Platz fuer den Umschalter zwischen Demo- und Live-Daten.
+          Sichtbar und bewusst abgeschaltet.
+
+          Ein toter Schalter mit der Aufschrift "Live" waere fuer sich genommen
+          eine Behauptung ueber eine Faehigkeit, die die App nicht hat, und
+          damit genau die Sorte Aussage, die aus README, PRIVACY und der
+          Projektbeschreibung entfernt wurde. Was ihn traegt, ist die Zeile
+          darunter: der Grund, warum Live aus ist, ist derselbe, aus dem die
+          Datenschutzaussage ueberhaupt gilt. Die App fragt keine Berechtigung
+          an, also kann sie nichts lesen. So argumentiert der Schalter fuer den
+          staerksten Punkt der App statt gegen ihn.
+
+          Der Satz zur Rechenfunktion stammt aus US-28 selbst: sie bleibt in
+          beiden Faellen dieselbe, nur die Quelle wechselt. Das ist der
+          architektonisch interessante Teil und der Grund, warum der Platz hier
+          ueberhaupt vorgesehen wird. */}
+      <Box xcss={proseWidth}>
+        <Stack space="space.050">
+          <Inline space="space.100" alignBlock="center">
+            <Toggle id="data-source" isChecked={false} isDisabled />
+            <Label labelFor="data-source">Live mode</Label>
+          </Inline>
+          <Text color="color.text.subtle">
+            Not in this version. Vicari requests no Atlassian permissions at all, so it cannot read
+            your Jira or Confluence. The scoring would not change if it could: only where the
+            numbers come from.
+          </Text>
+        </Stack>
       </Box>
 
       {!matrix.coverageHasDataBasis && (
