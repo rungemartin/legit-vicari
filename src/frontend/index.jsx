@@ -100,6 +100,12 @@ const cellPad = xcss({ paddingBlock: 'space.150' });
 
 // Wie beim Balken: ohne exakte Breite zentriert sich das Bild in der Spalte,
 // ohne Hoehe zieht der Kasten die Zeile auseinander.
+// Ein `Pressable` ist ein Knopf, und Knoepfe zentrieren ihren Text. Der
+// Prozessname stand dadurch mittig, waehrend die Kennzeichen darunter links
+// blieben: eine Treppe in jeder Zeile. Erst durch den Klick aus US-23
+// entstanden, vorher war der Name ein schlichter Text.
+const nameButton = xcss({ textAlign: 'left' });
+
 const checksFrame = xcss({ width: `${CHECKS_WIDTH}px`, height: `${CHECKS_HEIGHT}px` });
 
 // Der Rahmen um die Matrix.
@@ -359,6 +365,7 @@ const App = () => {
               onClick={() => setDetail(point)}
               padding="space.0"
               backgroundColor="color.background.neutral.subtle"
+              xcss={nameButton}
             >
               <Text weight="bold" color="color.link">{point.label}</Text>
             </Pressable>
