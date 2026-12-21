@@ -250,10 +250,25 @@ const HandoverBlock = ({ block, tone }) => {
     return (
       <Box xcss={tableFrame}>
         <DynamicTable
-          head={{ cells: block.head.map((h, i) => ({ key: `h${i}`, content: h })) }}
+          head={{
+            cells: block.head.map((h, i) => ({
+              key: `h${i}`,
+              content: <Box xcss={cellPad}>{h}</Box>,
+            })),
+          }}
           rows={block.rows.map((row, r) => ({
             key: `r${r}`,
-            cells: row.map((cell, c) => ({ key: `c${c}`, content: <Text>{cell}</Text> })),
+            cells: row.map((cell, c) => ({
+              key: `c${c}`,
+              // Dieselbe Polsterung wie in den Tabellen der Projektseite.
+              // Ohne sie klebten Kopfzeile und Werte aneinander, und mit dem
+              // neuen Rahmen fiel das erst richtig auf.
+              content: (
+                <Box xcss={cellPad}>
+                  <Text>{cell}</Text>
+                </Box>
+              ),
+            })),
           }))}
         />
       </Box>
