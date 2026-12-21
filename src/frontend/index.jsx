@@ -204,132 +204,172 @@ const App = () => {
     return <Spinner size="medium" label="Computing risk scores" />;
   }
 
-  const head = {
-    cells: [
+  // Eine Liste, zwei Ableitungen.
+  //
+  // DynamicTable ordnet Zellen den Spaltenkoepfen **nach Position** zu, nicht
+  // nach `key`. Solange Kopf und Zellen zwei getrennte Felder waren, genuegte
+  // eine Zelle zu viel, und jede Spalte danach zeigte den Wert des Nachbarn:
+  // die Seite rendert, Lint und Typecheck bleiben gruen, die Tests sehen
+  // nichts. Genau das ist am 21.12. passiert, mit einer Absicherung von 100
+  // Prozent neben dem Kennzeichen "keine Dokumentation".
+  //
+  // Jetzt entstehen Kopf und Zellen aus demselben Feld. Ein Versatz ist damit
+  // nicht mehr unwahrscheinlich, sondern unmoeglich.
+  const COLUMNS = [
+    {
       // Leere Überschrift: die Spalte trägt die Marke aus der Matrix, und ein
       // Wort darüber ("Point", "#") erklärt weniger als die Marke selbst.
-      { key: 'marker', content: '', width: 5 },
-      { key: 'process', content: 'Process', width: 24 },
-      { key: 'score', content: <Box xcss={numberCell}>Risk</Box>, width: 7 },
+      key: 'marker',
+      header: '',
+      width: 5,
+      // Dieselbe Marke wie in der Flaeche: Nummer, Farbe und Groesse kommen
+      // aus derselben Funktion. Ohne sie muss ein Leser raten, welcher Punkt
+      // welche Zeile ist, und bei neun Punkten raet er falsch.
+      cell: (point, rank) => (
+        <Image
+          src={rowMarkerDataUri(point, rank)}
+          alt={`Point ${rank} in the matrix above`}
+          width={MARKER_WIDTH}
+        />
+      ),
+    },
+    {
+      key: 'process',
+      header: 'Process',
+      width: 24,
+      cell: (point) => (
+        <Stack space="space.050">
+          <Text weight="bold">{point.label}</Text>
+          <Inline space="space.050" alignBlock="center">
+            {/* Datenqualität steht an der Zeile, nicht in einer Fussnote. Ein
+                Wert, der auf dünner Grundlage steht, muss das dort sagen, wo
+                er gelesen wird. */}
+            {point.degraded && (
+              <Tooltip content="Less than a quarter of the handling time could be attributed to a person. Treat this row as an indication, not a measurement.">
+                <Lozenge appearance="moved">Thin data</Lozenge>
+              </Tooltip>
+            )}
+            {/* Jede Zeile traegt genau ein Doku-Kennzeichen, auch die guten.
+                Zwei Gruende. Ohne Kennzeichen ist eine Zeile niedriger als
+                ihre Nachbarn, und die Tabelle wird unruhig. Wichtiger: ein
+                fehlendes Kennzeichen liest sich als "nicht geprueft", nicht
+                als "in Ordnung". Was geprueft wurde, soll dastehen.
+
+                Drei Zustaende statt zwei, weil die Verknuepfungsleiter aus
+                US-18 drei kennt. "Docs guessed" ist der Fall aus US-44: der
+                Artikel wurde ueber Space und Titel gefunden, nicht ueber
+                einen gesetzten Link. Sagt die Oberflaeche das nicht,
+                behauptet das Produkt eine Dokumentation, die zu einem
+                anderen Prozess gehoeren kann. Gelb wie "Thin data", weil es
+                dasselbe meint: die Zahl steht, die Grundlage wackelt. */}
+            {point.docLinkBasis === 'none' ? (
+              <Tooltip content="No documentation could be linked to this process.">
+                <Lozenge appearance="removed">No docs</Lozenge>
+              </Tooltip>
+            ) : point.docLinkBasis === 'spaceAndTitleMatch' ? (
+              <Tooltip content="Documentation was matched by space and title, not by a link anyone set. This is a guess: confirm it is the right page before relying on it.">
+                <Lozenge appearance="moved">Docs guessed</Lozenge>
+              </Tooltip>
+            ) : (
+              <Tooltip content="Documentation is linked directly from the request type. Whether it is current and usable is what the coverage column measures.">
+                <Lozenge appearance="success">Docs linked</Lozenge>
+              </Tooltip>
+            )}
+            {point.rareProcess && (
+              <Tooltip content="Four or fewer executions in the window. Rare does not mean harmless: these are often the processes nobody has practised.">
+                <Lozenge>Rare</Lozenge>
+              </Tooltip>
+            )}
+          </Inline>
+        </Stack>
+      ),
+    },
+    {
+      key: 'score',
+      header: <Box xcss={numberCell}>Risk</Box>,
+      width: 7,
+      // Die Rechnung hinter der Zahl. Der Score ist kein Orakel, er ist ein
+      // Produkt aus drei Werten, die alle in derselben Zeile stehen.
+      cell: (point) => (
+        <Box xcss={numberCell}>
+          <Tooltip content={scoreFormula(point)}>
+            <Text weight="bold">{asIndex(point.score)}</Text>
+          </Tooltip>
+        </Box>
+      ),
+    },
+    {
       // Eine Spalte statt zweier. Die Marke im Balken sitzt an der
       // Assignee-Stelle, und wo die beiden Lesarten auseinandergehen, steht
       // die Zahl darunter ausgeschrieben.
-      { key: 'concentration', content: 'Share held by the top person', width: 22 },
-      { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 9 },
-      { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 10 },
-      { key: 'executions', content: <Box xcss={numberCell}>Executions</Box>, width: 9 },
-    ],
+      key: 'concentration',
+      header: 'Share held by the top person',
+      width: 22,
+      cell: (point) => (
+        <Stack space="space.050">
+          <Inline space="space.100" alignBlock="center">
+            <Text weight="bold">{asShare(point.concentration)}</Text>
+            <Box xcss={barFrame}>
+              <Image
+                src={concentrationBarDataUri(point)}
+                alt={`${asShare(point.concentration)} of the handling time, against ${
+                  point.everAssigned ? asShare(point.assigneeTopPersonShare) : 'no'
+                } by assignee`}
+                width={BAR_WIDTH}
+              />
+            </Box>
+          </Inline>
+          {/* Nur wo sich die beiden Lesarten widersprechen. In den uebrigen
+              Zeilen sagen sie dasselbe, und die Zahl daneben waere Rauschen. */}
+          {readingsDisagree(point) && (
+            <Text color="color.text.subtle">
+              {point.everAssigned
+                ? `Assignee view: ${asShare(point.assigneeTopPersonShare)}`
+                : 'Never assigned: no assignee view to compare'}
+            </Text>
+          )}
+        </Stack>
+      ),
+    },
+    {
+      key: 'coverage',
+      header: <Box xcss={numberCell}>Coverage</Box>,
+      width: 9,
+      cell: (point) => (
+        <Box xcss={numberCell}>
+          <Text>{asShare(point.coverage)}</Text>
+        </Box>
+      ),
+    },
+    {
+      key: 'criticality',
+      header: <Box xcss={numberCell}>Criticality</Box>,
+      width: 10,
+      cell: (point) => (
+        <Box xcss={numberCell}>
+          <Text>{asIndex(point.criticality)}</Text>
+        </Box>
+      ),
+    },
+    {
+      key: 'executions',
+      header: <Box xcss={numberCell}>Executions</Box>,
+      width: 9,
+      cell: (point) => (
+        <Box xcss={numberCell}>
+          <Text>{point.executionCount}</Text>
+        </Box>
+      ),
+    },
+  ];
+
+  const head = {
+    cells: COLUMNS.map(({ key, header, width }) => ({ key, content: header, width })),
   };
 
   const rows = matrix.points.map((point, index) => ({
     key: point.processId,
-    cells: [
-      {
-        // Dieselbe Marke wie in der Flaeche: Nummer, Farbe und Groesse kommen
-        // aus derselben Funktion. Ohne sie muss ein Leser raten, welcher Punkt
-        // welche Zeile ist, und bei neun Punkten raet er falsch.
-        key: 'marker',
-        content: (
-          <Image
-            src={rowMarkerDataUri(point, index + 1)}
-            alt={`Point ${index + 1} in the matrix above`}
-            width={MARKER_WIDTH}
-          />
-        ),
-      },
-      {
-        key: 'process',
-        content: (
-          <Stack space="space.050">
-            <Text weight="bold">{point.label}</Text>
-            <Inline space="space.050" alignBlock="center">
-              {/* Datenqualität steht an der Zeile, nicht in einer Fussnote. Ein
-                  Wert, der auf dünner Grundlage steht, muss das dort sagen, wo
-                  er gelesen wird. */}
-              {point.degraded && (
-                <Tooltip content="Less than a quarter of the handling time could be attributed to a person. Treat this row as an indication, not a measurement.">
-                  <Lozenge appearance="moved">Thin data</Lozenge>
-                </Tooltip>
-              )}
-              {/* Jede Zeile traegt genau ein Doku-Kennzeichen, auch die guten.
-                  Zwei Gruende. Ohne Kennzeichen ist eine Zeile niedriger als
-                  ihre Nachbarn, und die Tabelle wird unruhig. Wichtiger: ein
-                  fehlendes Kennzeichen liest sich als "nicht geprueft", nicht
-                  als "in Ordnung". Was geprueft wurde, soll dastehen.
-
-                  Drei Zustaende statt zwei, weil die Verknuepfungsleiter aus
-                  US-18 drei kennt. "Docs guessed" ist der Fall aus US-44: der
-                  Artikel wurde ueber Space und Titel gefunden, nicht ueber
-                  einen gesetzten Link. Sagt die Oberflaeche das nicht,
-                  behauptet das Produkt eine Dokumentation, die zu einem
-                  anderen Prozess gehoeren kann. Gelb wie "Thin data", weil es
-                  dasselbe meint: die Zahl steht, die Grundlage wackelt. */}
-              {point.docLinkBasis === 'none' ? (
-                <Tooltip content="No documentation could be linked to this process.">
-                  <Lozenge appearance="removed">No docs</Lozenge>
-                </Tooltip>
-              ) : point.docLinkBasis === 'spaceAndTitleMatch' ? (
-                <Tooltip content="Documentation was matched by space and title, not by a link anyone set. This is a guess: confirm it is the right page before relying on it.">
-                  <Lozenge appearance="moved">Docs guessed</Lozenge>
-                </Tooltip>
-              ) : (
-                <Tooltip content="Documentation is linked directly from the request type. Whether it is current and usable is what the coverage column measures.">
-                  <Lozenge appearance="success">Docs linked</Lozenge>
-                </Tooltip>
-              )}
-              {point.rareProcess && (
-                <Tooltip content="Four or fewer executions in the window. Rare does not mean harmless: these are often the processes nobody has practised.">
-                  <Lozenge>Rare</Lozenge>
-                </Tooltip>
-              )}
-            </Inline>
-          </Stack>
-        ),
-      },
-      {
-        // Die Rechnung hinter der Zahl. Der Score ist kein Orakel, er ist ein
-        // Produkt aus drei Werten, die alle in derselben Zeile stehen.
-        key: 'score',
-        content: (
-          <Box xcss={numberCell}>
-            <Tooltip content={scoreFormula(point)}>
-              <Text weight="bold">{asIndex(point.score)}</Text>
-            </Tooltip>
-          </Box>
-        ),
-      },
-      {
-        key: 'concentration',
-        content: (
-          <Stack space="space.050">
-            <Inline space="space.100" alignBlock="center">
-              <Text weight="bold">{asShare(point.concentration)}</Text>
-              <Box xcss={barFrame}>
-                <Image
-                  src={concentrationBarDataUri(point)}
-                  alt={`${asShare(point.concentration)} of the handling time, against ${
-                    point.everAssigned ? asShare(point.assigneeTopPersonShare) : 'no'
-                  } by assignee`}
-                  width={BAR_WIDTH}
-                />
-              </Box>
-            </Inline>
-            {/* Nur wo sich die beiden Lesarten widersprechen. In den uebrigen
-                Zeilen sagen sie dasselbe, und die Zahl daneben waere Rauschen. */}
-            {readingsDisagree(point) && (
-              <Text color="color.text.subtle">
-                {point.everAssigned
-                  ? `Assignee view: ${asShare(point.assigneeTopPersonShare)}`
-                  : 'Never assigned: no assignee view to compare'}
-              </Text>
-            )}
-          </Stack>
-        ),
-      },
-      { key: 'coverage', content: <Box xcss={numberCell}><Text>{asShare(point.coverage)}</Text></Box> },
-      { key: 'criticality', content: <Box xcss={numberCell}><Text>{asIndex(point.criticality)}</Text></Box> },
-      { key: 'executions', content: <Box xcss={numberCell}><Text>{point.executionCount}</Text></Box> },
-    ],
+    cells: COLUMNS.map(({ key, cell }) => ({ key, content: cell(point, index + 1) })),
   }));
 
   return (
