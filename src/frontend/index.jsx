@@ -508,7 +508,12 @@ const App = () => {
         key: 'concentration',
         content: (
           <Box xcss={cellPad}>
-          <Stack space="space.050">
+          {/* space.0 statt space.050: die zweite Zeile gehoert zur ersten,
+              sie ist deren Gegenprobe und kein eigener Punkt. Mehr als diese
+              vier Pixel ist nicht zu holen, der Rest des Abstands sind die
+              Zeilenkaesten der beiden Text-Elemente, und an deren Zeilenhoehe
+              laesst UI Kit nicht heran. */}
+          <Stack space="space.0">
             <Inline space="space.100" alignBlock="center">
               <Text weight="bold">{asShare(point.concentration)}</Text>
               <Box xcss={barFrame}>
