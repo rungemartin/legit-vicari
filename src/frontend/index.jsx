@@ -450,7 +450,14 @@ const App = () => {
       setMatrix(liveMatrix);
       return;
     }
-    invoke('getStoredRun')
+    // Ohne Projektschluessel gibt es nichts nachzusehen. Der Schalter ist in
+    // dem Fall ohnehin gesperrt, aber die Reihenfolge der Antworten ist nicht
+    // garantiert, und ein Aufruf ohne Projekt ist ein Aufruf zuviel.
+    if (!projectKey) {
+      setLiveLookupDone(true);
+      return;
+    }
+    invoke('getStoredRun', { projectKey })
       .then((run) => {
         // Nicht `if (run)`: die Bridge liefert fuer ein `null` aus dem
         // Resolver ein leeres Objekt, und das ist wahr.
@@ -472,7 +479,7 @@ const App = () => {
     setRecomputing(true);
     setLiveError(null);
     invoke('recomputeFromLive', { projectKey, kbSpaceId: kbSpace?.value ?? null })
-      .then(() => invoke('getStoredRun'))
+      .then(() => invoke('getStoredRun', { projectKey }))
       .then((run) => {
         if (run?.hasRun) {
           setLiveMatrix(run);

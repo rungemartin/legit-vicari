@@ -289,8 +289,15 @@ resolver.define('recomputeFromLive', async ({ payload }) => {
 // Seite schaltet auf einen Lauf um, den es nicht gibt, und stirbt beim ersten
 // Zugriff auf `points`. Das hat einen halben Vormittag gekostet. Wahrheitswert
 // taugt hier nicht als Pruefung, ein benanntes Feld schon.
-resolver.define('getStoredRun', async () => {
-  const run = await loadRun(createResultStorage());
+resolver.define('getStoredRun', async ({ payload }) => {
+  // Ein Lauf gehoert zu einem Projekt. Ohne Projektschluessel gibt es nichts
+  // zu laden, und irgendeinen anderen Lauf zu zeigen waere falscher als gar
+  // keinen: er saehe aus wie eine Messung dieses Projekts.
+  const projectKey = payload?.projectKey;
+  if (!projectKey) return { hasRun: false };
+  await assertCanViewProject(projectKey);
+
+  const run = await loadRun(createResultStorage(), projectKey);
   if (!run) return { hasRun: false };
 
   // Zurueck in die Form, die die Seite ohnehin zeichnet. Dieselben Felder wie

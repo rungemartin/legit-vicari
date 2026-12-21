@@ -10,8 +10,19 @@
 // irgendwann anstossen, und zwar genau dann, wenn niemand hinsieht. Ein
 // Schlüssel je Prozess wächst nicht mit der Anzahl Prozesse.
 
-export const RUN_KEY = 'vicari:run';
+// Je Projekt eigene Schluessel.
+//
+// Vorher lag der Lauf unter einem festen Schluessel. Dadurch zeigte jedes
+// Projekt die Zahlen des zuletzt gelesenen: unter der Seite eines Projekts
+// standen die Werte eines anderen, und nichts sagte es. Das ist schlimmer als
+// keine Zahlen, denn es sieht aus wie eine Messung dieses Projekts.
+export const RUN_KEY_PREFIX = 'vicari:run:';
 export const PROCESS_KEY_PREFIX = 'vicari:process:';
+
+export function runKey(projectKey) {
+  if (!projectKey) throw new Error('A run belongs to a project');
+  return `${RUN_KEY_PREFIX}${projectKey}`;
+}
 
 // Beim Lesen wird geprüft, ob der abgelegte Stand zum heutigen Code passt.
 // Steht dort eine ältere Fassung, wird sie verworfen statt falsch gedeutet.
@@ -23,8 +34,9 @@ export const PROCESS_KEY_PREFIX = 'vicari:process:';
 // gegen den dieses Produkt antritt.
 export const SCHEMA_VERSION = 2;
 
-export function processKey(processId) {
-  return `${PROCESS_KEY_PREFIX}${processId}`;
+export function processKey(projectKey, processId) {
+  if (!projectKey) throw new Error('A process entry belongs to a project');
+  return `${PROCESS_KEY_PREFIX}${projectKey}:${processId}`;
 }
 
 // --- Schreiben -------------------------------------------------------------
@@ -40,7 +52,7 @@ export async function saveRun(storage, { processes, computedAt, window, projectK
   if (!computedAt) throw new Error('A run without a computation time cannot be stored');
 
   for (const process of processes) {
-    await storage.set(processKey(process.processId), {
+    await storage.set(processKey(projectKey, process.processId), {
       schemaVersion: SCHEMA_VERSION,
       processId: process.processId,
       label: process.label,
@@ -50,7 +62,7 @@ export async function saveRun(storage, { processes, computedAt, window, projectK
     });
   }
 
-  await storage.set(RUN_KEY, {
+  await storage.set(runKey(projectKey), {
     schemaVersion: SCHEMA_VERSION,
     computedAt,
     window,
@@ -71,14 +83,14 @@ export async function saveRun(storage, { processes, computedAt, window, projectK
 // fehlend gemeldet und nicht übergangen. Ein stillschweigend kürzeres
 // Ergebnis wäre eine Rangliste, in der ein Prozess einfach nicht mehr
 // vorkommt, ohne dass jemand erfährt warum.
-export async function loadRun(storage) {
-  const head = await storage.get(RUN_KEY);
+export async function loadRun(storage, projectKey) {
+  const head = await storage.get(runKey(projectKey));
   if (!head || head.schemaVersion !== SCHEMA_VERSION) return null;
 
   const processes = [];
   const missing = [];
   for (const id of head.processIds ?? []) {
-    const entry = await storage.get(processKey(id));
+    const entry = await storage.get(processKey(projectKey, id));
     if (!entry || entry.schemaVersion !== SCHEMA_VERSION) missing.push(id);
     else processes.push(entry);
   }
@@ -96,11 +108,11 @@ export async function loadRun(storage) {
 // Löscht einen Lauf vollständig, Kopfeintrag zuerst. Diese Reihenfolge ist
 // die Umkehrung des Schreibens: ab dem ersten Schritt gibt es keinen Lauf
 // mehr, statt eines Kopfeintrags, der auf gelöschte Prozesse zeigt.
-export async function clearRun(storage) {
-  const head = await storage.get(RUN_KEY);
-  await storage.delete(RUN_KEY);
+export async function clearRun(storage, projectKey) {
+  const head = await storage.get(runKey(projectKey));
+  await storage.delete(runKey(projectKey));
   for (const id of head?.processIds ?? []) {
-    await storage.delete(processKey(id));
+    await storage.delete(processKey(projectKey, id));
   }
   return { cleared: head?.processIds?.length ?? 0 };
 }

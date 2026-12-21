@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  RUN_KEY,
+  runKey,
   SCHEMA_VERSION,
   ageInHours,
   ageWording,
@@ -59,7 +59,7 @@ const RUN = {
 test('Ein Lauf wird abgelegt und vollstaendig wieder gelesen', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
-  const loaded = await loadRun(storage);
+  const loaded = await loadRun(storage, 'US');
   assert.equal(loaded.computedAt, RUN.computedAt);
   assert.equal(loaded.projectKey, 'US');
   assert.equal(loaded.processes.length, 2);
@@ -70,7 +70,7 @@ test('Ein Lauf wird abgelegt und vollstaendig wieder gelesen', async () => {
 test('Ein Prozess ohne Wert behaelt null und wird nicht zu einer Null', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
-  const loaded = await loadRun(storage);
+  const loaded = await loadRun(storage, 'US');
   const degraded = loaded.processes.find((p) => p.processId === 'p2');
   assert.equal(degraded.score, null);
   assert.equal(degraded.degraded, true);
@@ -79,20 +79,20 @@ test('Ein Prozess ohne Wert behaelt null und wird nicht zu einer Null', async ()
 test('Der Kopfeintrag wird zuletzt geschrieben', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
-  assert.equal(storage.writes.at(-1), RUN_KEY);
-  assert.deepEqual(storage.writes.slice(0, 2), [processKey('p1'), processKey('p2')]);
+  assert.equal(storage.writes.at(-1), runKey('US'));
+  assert.deepEqual(storage.writes.slice(0, 2), [processKey('US', 'p1'), processKey('US', 'p2')]);
 });
 
 test('Bricht der Lauf vor dem Kopfeintrag ab, bleibt der alte Stand sichtbar', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
-  const first = await loadRun(storage);
+  const first = await loadRun(storage, 'US');
 
   // Zweiter Lauf, der beim zweiten Prozess scheitert.
   const failing = {
     ...storage,
     async set(key, value) {
-      if (key === processKey('p2')) throw new Error('storage refused');
+      if (key === processKey('US', 'p2')) throw new Error('storage refused');
       return storage.set(key, value);
     },
   };
@@ -100,15 +100,15 @@ test('Bricht der Lauf vor dem Kopfeintrag ab, bleibt der alte Stand sichtbar', a
     saveRun(failing, { ...RUN, computedAt: '2026-12-21T12:00:00.000Z' }),
   );
 
-  const after = await loadRun(storage);
+  const after = await loadRun(storage, 'US');
   assert.equal(after.computedAt, first.computedAt, 'Der Kopfeintrag darf sich nicht bewegt haben');
 });
 
 test('Ein fehlender Prozesseintrag wird gemeldet, nicht uebergangen', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
-  storage.map.delete(processKey('p2'));
-  const loaded = await loadRun(storage);
+  storage.map.delete(processKey('US', 'p2'));
+  const loaded = await loadRun(storage, 'US');
   assert.equal(loaded.processes.length, 1);
   assert.deepEqual(loaded.missingProcessIds, ['p2']);
 });
@@ -116,12 +116,12 @@ test('Ein fehlender Prozesseintrag wird gemeldet, nicht uebergangen', async () =
 test('Ein Stand aus einer aelteren Fassung wird verworfen, nicht gedeutet', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
-  storage.map.set(RUN_KEY, { ...storage.map.get(RUN_KEY), schemaVersion: SCHEMA_VERSION - 1 });
-  assert.equal(await loadRun(storage), null);
+  storage.map.set(runKey('US'), { ...storage.map.get(runKey('US')), schemaVersion: SCHEMA_VERSION - 1 });
+  assert.equal(await loadRun(storage, 'US'), null);
 });
 
 test('Ohne Lauf gibt loadRun null zurueck', async () => {
-  assert.equal(await loadRun(fakeStorage()), null);
+  assert.equal(await loadRun(fakeStorage(), 'US'), null);
 });
 
 test('Ein Lauf ohne Zeitstempel wird abgelehnt', async () => {
@@ -133,9 +133,9 @@ test('clearRun loescht den Kopfeintrag zuerst', async () => {
   const storage = fakeStorage();
   await saveRun(storage, RUN);
   storage.writes.length = 0;
-  const result = await clearRun(storage);
+  const result = await clearRun(storage, 'US');
   assert.equal(result.cleared, 2);
-  assert.equal(storage.writes[0], `delete ${RUN_KEY}`);
+  assert.equal(storage.writes[0], `delete ${runKey('US')}`);
   assert.equal(storage.map.size, 0);
 });
 
@@ -185,10 +185,53 @@ test('Ein Lauf im alten Format wird verworfen, nicht halb gelesen', async () => 
   // Lauf wurde daraufhin nicht verworfen, sondern still falsch gelesen, und
   // die Seite bekam eine Matrix ohne Punkte und ohne Luecken.
   const storage = fakeStorage();
-  await storage.set(RUN_KEY, {
+  await storage.set(runKey('US'), {
     schemaVersion: SCHEMA_VERSION - 1,
     computedAt: '2026-12-21T09:00:00.000Z',
     processIds: ['p1'],
   });
-  assert.equal(await loadRun(storage), null);
+  assert.equal(await loadRun(storage, 'US'), null);
+});
+
+test('Laeufe verschiedener Projekte liegen getrennt', async () => {
+  // Der Fehler, den Martin gefunden hat: der Lauf lag unter einem festen
+  // Schluessel, also zeigte jedes Projekt die Zahlen des zuletzt gelesenen.
+  // Unter der Seite eines Projekts standen die Werte eines anderen, und
+  // nichts sagte es.
+  const storage = fakeStorage();
+  await saveRun(storage, { ...RUN, projectKey: 'US' });
+  await saveRun(storage, {
+    ...RUN,
+    projectKey: 'MELUMA',
+    computedAt: '2026-12-21T11:00:00.000Z',
+    processes: [{ processId: 'm1', label: 'Anderes', score: 0.1, breakdown: null }],
+  });
+
+  const us = await loadRun(storage, 'US');
+  const meluma = await loadRun(storage, 'MELUMA');
+  assert.equal(us.projectKey, 'US');
+  assert.equal(meluma.projectKey, 'MELUMA');
+  assert.equal(us.processes.length, 2);
+  assert.equal(meluma.processes.length, 1);
+  assert.equal(meluma.processes[0].label, 'Anderes');
+});
+
+test('Ein Projekt ohne Lauf bekommt keinen fremden', async () => {
+  const storage = fakeStorage();
+  await saveRun(storage, { ...RUN, projectKey: 'US' });
+  assert.equal(await loadRun(storage, 'MELUMA'), null);
+});
+
+test('Loeschen trifft nur das eigene Projekt', async () => {
+  const storage = fakeStorage();
+  await saveRun(storage, { ...RUN, projectKey: 'US' });
+  await saveRun(storage, { ...RUN, projectKey: 'MELUMA' });
+  await clearRun(storage, 'US');
+  assert.equal(await loadRun(storage, 'US'), null);
+  assert.ok(await loadRun(storage, 'MELUMA'));
+});
+
+test('Ohne Projektschluessel wird nicht gespeichert', async () => {
+  const storage = fakeStorage();
+  await assert.rejects(() => saveRun(storage, { ...RUN, projectKey: null }));
 });
