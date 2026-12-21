@@ -119,6 +119,18 @@ export function buildMatrix(dataset, computedAt) {
       assigneeTopPersonShare: breakdown.signals.assigneeTopPersonShare,
       effectiveContributors: breakdown.signals.effectiveContributors,
       coverageChecks: breakdown.signals.coverageChecks,
+      // Nur die Anteile, absteigend, ohne die Schlüssel (US-23).
+      //
+      // `actorShares` trägt `actorId`, und der darf die Oberfläche nicht
+      // erreichen: ein 64-stelliger Schlüssel wäre keine Namensnennung, aber
+      // eine stabile Kennung, über die zwei Prozesse derselben Person
+      // zugeordnet werden könnten. Ein Test prüft genau das. Für die Aussage
+      // "eine Person trägt 90 Prozent, zwei weitere teilen sich den Rest"
+      // reichen die Zahlen, und ohne Schlüssel kann die Aussage gar nicht
+      // erst in eine Personenbewertung kippen.
+      shareDistribution: breakdown.signals.actorShares
+        .map((a) => a.share)
+        .sort((a, b) => b - a),
     });
   }
 
