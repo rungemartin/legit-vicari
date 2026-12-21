@@ -394,14 +394,6 @@ const App = () => {
         {matrix.counts.scored} scored, {matrix.counts.dataGaps} without a score
       </Text>
 
-      <Box xcss={proseWidth}>
-        <Text color="color.text.subtle">
-        Concentration is measured from how long each person held the ticket, not from who closed
-        it. The dark mark on each bar is where the assignee view puts it. The further it sits from
-        the end of the bar, the more that view misses.
-        </Text>
-      </Box>
-
       {/* US-28: der Platz fuer den Umschalter zwischen Demo- und Live-Daten.
           Sichtbar und bewusst abgeschaltet.
 
@@ -430,6 +422,14 @@ const App = () => {
             numbers come from.
           </Text>
         </Stack>
+      </Box>
+
+      <Box xcss={proseWidth}>
+        <Text color="color.text.subtle">
+        Concentration is measured from how long each person held the ticket, not from who closed
+        it. The dark mark on each bar is where the assignee view puts it. The further it sits from
+        the end of the bar, the more that view misses.
+        </Text>
       </Box>
 
       {!matrix.coverageHasDataBasis && (
