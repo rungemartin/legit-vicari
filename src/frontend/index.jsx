@@ -744,38 +744,28 @@ const App = () => {
         </Box>
       )}
 
+      {/* Aufbau wie im Diagnoselauf, der nachweislich gerendert hat: der
+          Knopf als direktes Kind des Stacks, kein Inline, kein Select.
+          Die Bereichsauswahl fehlt damit, und das sagt die Seite auch. Die
+          Ursache des Absturzes an dieser Stelle ist nicht geklaert, nur
+          umgangen: die funktionierende Auswahl im Uebergabedialog steht im
+          Fuss eines Modals und traegt `shouldWrap`, diese nicht. Das gehoert
+          nach dem Hackathon auseinandergenommen, nicht jetzt. */}
       {liveChecked && liveLookupDone && (
         <Box xcss={proseWidth}>
-          <Stack space="space.100">
-            <Inline space="space.100" alignBlock="center">
-              <Box xcss={spacePicker}>
-                <Select
-                  appearance="default"
-                  spacing="compact"
-                  placeholder={spaces === null ? 'Loading spaces\u2026' : 'Knowledge base space'}
-                  isLoading={spaces === null}
-                  isDisabled={recomputing}
-                  options={(spaces ?? []).map((sp) => ({
-                    label: `${sp.name} (${sp.key})`,
-                    value: sp.id,
-                  }))}
-                  value={kbSpace}
-                  onChange={setKbSpace}
-                />
-              </Box>
-              <LoadingButton
-                appearance="primary"
-                isLoading={recomputing}
-                isDisabled={projectKey === null}
-                onClick={recompute}
-              >
-                {liveMatrix ? 'Read this instance again' : 'Read this instance'}
-              </LoadingButton>
-            </Inline>
+          <Stack space="space.150">
+            <LoadingButton
+              appearance="primary"
+              isLoading={recomputing}
+              isDisabled={projectKey === null}
+              onClick={recompute}
+            >
+              {liveMatrix ? 'Read this instance again' : 'Read this instance'}
+            </LoadingButton>
             <Text color="color.text.subtle">
-              {kbSpace
-                ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
-                : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
+              Reads the last twelve months of this project from Jira and scores it. Documentation
+              is not searched in this version, so the coverage axis stays empty. That is different
+              from finding no documentation.
             </Text>
           </Stack>
         </Box>
