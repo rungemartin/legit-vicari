@@ -11,49 +11,48 @@ It measures concentration from **how long each person held the work item**,
 not from who was the assignee when it closed. Those two readings disagree more
 than you would expect, and that difference is the whole point of the app.
 
-In a live instance those holding periods would be reconstructed from the Jira
-changelog. That reader is built and tested, but it is not part of this release:
-it needs a Jira read scope, and this version deliberately asks for none. In
-this version the holding periods ship with the bundled dataset, already in the
-shape the scoring functions take.
+Those holding periods are reconstructed from the Jira changelog. The app ships
+with a demo dataset and reads your own instance when you ask it to, through the
+same scoring code either way.
 
 ## Install
 
 1. Open the [installation link](https://developer.atlassian.com/console/install/b2e81e80-b141-4cec-a3ac-8a66ff3df0e5?signature=AYABeEYZHOl5ti6EWE8OTuBYaBsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBVqEIVraB%2BPAUzb0i5D3x0wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNkEAfABQeSTQZqR3QIBEIA7Sg75AA6fNQDR0K8jpNDrGGwkFWc0EYEK%2Ft1vnLy1R7JIZprao9On0W7SVfbYoZRx8Sxj7GBayceC1icAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGPluEMs%2FN%2F8xsjnGQannc0AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDN8kmII6iEHs%2F55AAgEQgDsGnS6Ie5g4dGIMmOo5WmG43ApAtP1GZOwWuNPfx3M34afXhYEzrI%2FXBSb3bL3yNeU4sKPSkGPth5u%2BVgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAWc86Remlh7yjcKMAaTZPbkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxjMbiofCbZkuwHMnQCARCAO3WoOF7cDDQlrYUJaHjXgaCwGio%2Fs82FuXGuYr8YZbhDFYvT1MPPhKFAqKxVGxhWeMAa6rJdn5ubfr1%2FAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOUfHRMVJhz5KDEY%2Fc6atbX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLJtDXig%2BdMZ2jTHIven%2B3dehqJc%2Bxh%2BnQ2G3xGSpyYhePDAn7rLB2r13jppXRRxPBFlHKj3VAXj2orw7b9%2F2LzkNY%3D&product=jira)
 2. Choose a site you administer. Jira is the only product needed.
-3. Approve the two permissions. Both are Confluence, both exist for one
-   feature: when you press a button, the app writes a handover page into a
-   space you choose. `read:space:confluence` lists the spaces you can write
-   to, `write:page:confluence` creates the page. **There is no Jira scope, so
-   the app cannot read your work items**, and no external network egress. Both
-   calls run as you, not as the app, so it can only write where you could
-   write yourself.
+3. Approve the five permissions. Each exists for one named feature, and
+   `PRIVACY.md` lists them one by one: reading work items and their changelog
+   from a project you open, reading pages in a knowledge base space you pick,
+   listing spaces so you can pick one, writing a handover page when you press
+   the button, and storing the computed result. There is **no external network
+   egress**, and **nothing is read until you press a button**: no scheduled
+   job, no read on page load.
 4. Open any Jira or Jira Service Management project and select
    **Knowledge risk** in the left sidebar.
 
 That is the whole setup for the page itself. No configuration, no admin page,
 nothing to switch on.
 
-**To try the handover page, connect Confluence as well.** The app declares
-Jira as required and Confluence as optional, so the install link above gives
-you Jira in one click and the rest of the app works without Confluence. If you
-want that one feature, install it on Confluence too from the same app in your
-site's app management. Without it the handover opens as a preview and the
-create button reports that it cannot reach Confluence.
+**For the documentation axis and the handover page, connect Confluence as
+well.** The app declares Jira as required and Confluence as optional, so the
+install link gives you Jira in one click and most of the app works without
+Confluence. Install it on Confluence too, from the same app in your site's app
+management, and the handover page and the documentation search become
+available. Without it the handover opens as a preview only.
 
-## What you will see, and why it is demo data
+## What you will see, and why it opens on demo data
 
-**This version always shows a bundled demo dataset. It never reads your
-instance.** The page says so with a "Demo data" label in its header.
+The page opens on a bundled demo dataset and says so. A **Live mode** switch
+sits under that line. Turn it on, pick a knowledge base space, press **Read
+this instance**, and the app reads the last twelve months of the project you
+are in.
 
-Under that header sits a **Live mode** switch, visibly off and not operable.
-It is there because it is the honest shape of the product: the scoring would not
-change with live data, only where the numbers come from. It cannot be switched
-on in this version for the same reason the install asked you for nothing. The
-app declares no scopes, so there is no path by which it could read your Jira or
-Confluence.
+Under a live reading the same line reports what the run actually did, for
+example *43 work items over 1 page, grouped by request type, 232 pages scanned
+for documentation*. That line is there so you can check the claim rather than
+trust it.
 
-That the data is demo data is a deliberate decision, not an unfinished edge. The Jira Cloud REST API
+**Read the demo data first.** On a fresh evaluation site a live reading will
+be thin or empty, and that is not a defect. The Jira Cloud REST API
 does not allow setting a work item's creation date, so twelve months of history
 cannot be synthesised by creating issues. On a fresh evaluation site every
 process would score zero and the app would look broken, which tells you nothing
@@ -134,8 +133,14 @@ that a zero from measurement and a zero from ignorance are different things.
 
 Said plainly, so you do not go looking:
 
-- It does not read your Jira or Confluence data. Live data acquisition, the
-  scheduled recomputation and the demo/live switch are designed but not built.
+- The scheduled recomputation is designed but not built. A live reading
+  happens when a person presses the button, and not otherwise.
+- Three inputs to the coverage axis are not measurable from any tool: whether a
+  deputy is named, whether the process is bound by an SLA or compliance, and
+  what a failure would cost. They can be recorded per process, and each
+  carries the date it was stated so that a stated value never looks like a
+  measured one. Where they belong long term is an Assets object on the service,
+  not the app's own storage.
 - With Confluence connected, the handover document is written to a space you
   choose. Without it, it opens as a preview only.
 - There is no Teamwork Graph integration. Reading or writing the graph needs
@@ -155,7 +160,7 @@ Said plainly, so you do not go looking:
 git clone https://github.com/rungemartin/legit-vicari
 cd legit-vicari
 npm install
-npm test            # 167 tests
+npm test            # 295 tests
 npm run lint
 npm run typecheck
 ```
