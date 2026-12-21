@@ -16,6 +16,11 @@ import { loadDemoDataset } from '../demo/loadDemoDataset.js';
 import { buildMatrix, buildCohort } from '../matrix/buildMatrix.js';
 import { scoreProcess } from '../scoring/score.js';
 import { buildHandoverPage, renderStorageHtml } from '../handover/buildHandoverPage.js';
+import { fetchProcessInputs } from '../data/fetchJira.js';
+import { createJiraRequest, assertCanViewProject } from '../data/forgeRequest.js';
+import { createResultStorage } from '../storage/forgeStorage.js';
+import { saveRun, loadRun, ageWording, isStale } from '../storage/results.js';
+import { installationSalt } from '../storage/salt.js';
 
 const resolver = new Resolver();
 
@@ -149,3 +154,95 @@ resolver.define('createHandoverPage', async ({ payload }) => {
 });
 
 export const handler = resolver.getDefinitions();
+
+// --- Live-Modus (US-24, US-27) ---------------------------------------------
+
+// Liest das Projekt aus der Instanz, rechnet und legt das Ergebnis ab.
+//
+// Zwei Rechte-Ebenen, mit Absicht: die Prüfung, ob der Aufrufer das Projekt
+// sehen darf, läuft als Nutzer. Das Lesen der Vorgänge läuft als App, weil
+// US-24 es so verlangt und weil derselbe Weg später im geplanten Lauf ohne
+// angemeldeten Menschen funktionieren muss. Ohne die Prüfung davor würde die
+// App für jemanden lesen, der es selbst nicht dürfte.
+resolver.define('recomputeFromLive', async ({ payload }) => {
+  const projectKey = payload?.projectKey;
+  if (!projectKey) throw new Error('No project selected');
+
+  await assertCanViewProject(projectKey);
+
+  const to = new Date();
+  const from = new Date(to.getTime() - 365 * 24 * 3_600_000);
+  const window = { from: from.toISOString(), to: to.toISOString() };
+
+  const { processes, diagnostics } = await fetchProcessInputs({
+    request: createJiraRequest({ asApp: true }),
+    projectKey,
+    window,
+    salt: await installationSalt(),
+  });
+
+  // Was aus Jira nicht zu holen ist, wird nicht geraten.
+  //
+  // Die Absicherungsachse braucht Dokumentation (US-25), einen benannten
+  // Vertreter und eine Einschätzung der Folgen. Nichts davon steht in Jira.
+  // Würde hier `docs: []` und `deputyNamed: false` eingesetzt, bekäme jeder
+  // Prozess eine Absicherung von null, und die Matrix fiele auf eine Linie
+  // zusammen: alles katastrophal. Das wäre keine Messung, sondern eine
+  // Behauptung, und genau der Fehler, den diese App vermeiden soll.
+  //
+  // Deshalb trägt der Lauf `coverageKnown: false`, und die Oberfläche muss
+  // das sagen, statt eine Fläche zu zeichnen, die es nicht gibt.
+  const inputs = processes.map((p) => ({
+    id: p.processId,
+    label: p.label,
+    executions: p.executions,
+    automationShare: p.automationShare,
+    docs: [],
+    deputyNamed: false,
+    slaOrCompliance: false,
+    impactOnFailure: 'medium',
+  }));
+
+  const computedAt = new Date().toISOString();
+  const cohort = buildCohort(inputs, window);
+  const scored = inputs.map((input) => {
+    const breakdown = scoreProcess(input, window, cohort, computedAt);
+    return {
+      processId: input.id,
+      label: input.label,
+      score: breakdown.signals.degraded ? null : breakdown.knowledgeRiskScore,
+      degraded: breakdown.signals.degraded,
+      breakdown,
+    };
+  });
+
+  await saveRun(createResultStorage(), {
+    processes: scored,
+    computedAt,
+    window,
+    projectKey,
+    diagnostics: { ...diagnostics, coverageKnown: false },
+  });
+
+  return {
+    computedAt,
+    projectKey,
+    processCount: scored.length,
+    diagnostics: { ...diagnostics, coverageKnown: false },
+  };
+});
+
+// Der zuletzt abgelegte Lauf, mit seinem Alter.
+//
+// US-27: ein veralteter Wert, der nicht als veraltet erkennbar ist, wirkt wie
+// ein falscher Wert. Deshalb reist der Zeitpunkt der Berechnung mit, und die
+// Oberfläche bekommt ihn in Worten statt als rohen Zeitstempel.
+resolver.define('getStoredRun', async () => {
+  const run = await loadRun(createResultStorage());
+  if (!run) return null;
+  return {
+    ...run,
+    ageWording: ageWording(run.computedAt),
+    stale: isStale(run.computedAt),
+  };
+});

@@ -107,6 +107,11 @@ permissions:
   scopes:
     - read:space:confluence
     - write:page:confluence
+    # US-24: Vorgaenge und Changelog lesen. Ein Scope, nicht fuenf: die
+    # granulare Alternative ist Beta, und die App steht auf klassischen Scopes.
+    - read:jira-work
+    # US-27: Ergebnisse je Prozess ablegen, mit Zeitpunkt der Berechnung.
+    - storage:app
 
 app:
   runtime:
