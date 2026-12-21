@@ -94,6 +94,19 @@ measure. One process has no executions in the window. It is kept out of the rank
 "no risk", which is the most expensive mistake this kind of product can make.
 Missing data is shown as missing, with the reason stated.
 
+**The Vicari agent in Rovo chat.** Under the table there is a button that opens
+Rovo chat with the app's own agent and the question *Which processes depend on
+one person?* already asked. The agent answers from the same bundled dataset the
+page shows, not from a second calculation, and it says so in its first sentence.
+It names the missing safety checks per process and ends with the process that
+could not be scored.
+
+The button appears only if Rovo is active on your site. The app asks
+`rovo.isEnabled()` and shows nothing where the answer is no, because a button
+that leads nowhere is worse than none. If you do not see it, that is the
+reason, and nothing else on the page depends on it. The agent needs no
+permissions either: its action reads the bundled dataset, like the page.
+
 **The handover button under the table.** It turns the top ranked process into a
 document somebody can act on: why it was flagged, who is involved, what
 documentation exists, what is missing and what to do about each gap. Names are
@@ -111,7 +124,9 @@ Said plainly, so you do not go looking:
   scheduled recomputation and the demo/live switch are designed but not built.
 - The handover document opens as a preview inside the app. Writing it to
   Confluence is not built, and that is the only part of that flow missing.
-- There is no Rovo agent and no Teamwork Graph integration.
+- There is no Teamwork Graph integration. Reading or writing the graph needs
+  scopes, and writing demo findings into a real graph would put invented data
+  where search and Rovo would serve it as fact.
 - The matrix is a static image. Points carry their rank and the same marker
   appears beside each table row, but the points are not clickable, and a
   separate process detail view is not built.
