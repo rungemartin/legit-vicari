@@ -527,11 +527,19 @@ const App = () => {
         </Text>
       </Box>
 
+      {/* Die Ueberschrift steht ueber dem Rahmen, nicht als `caption` darin.
+          Mit Rahmen sah die caption wie ein Titel innerhalb der Tabelle aus,
+          waehrend "Not scored" darunter seine Ueberschrift ausserhalb traegt:
+          zwei gleichrangige Listen, zwei verschiedene Bauweisen. `label`
+          ersetzt die caption fuer Screenreader, so verlangt es die
+          Komponente. */}
+      <Heading size="medium">Service processes by knowledge risk, highest first</Heading>
+
       <Box xcss={tableFrame}>
       <DynamicTable
         head={head}
         rows={rows}
-        caption="Service processes by knowledge risk, highest first"
+        label="Service processes by knowledge risk, highest first"
         isFixedSize
         emptyView={<Text>No process in this window could be scored.</Text>}
       />
