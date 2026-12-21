@@ -79,9 +79,10 @@ Zum Einfügen in das Freitextfeld. Englisch, weil die Jury englisch liest.
 > open would leak what it is not allowed to show.
 >
 > **Rovo.** A `rovo:agent` module with its own `action` answers questions about
-> which processes depend on one person. The agent reads the same dataset the
-> page shows, through the same action, so the page and the agent cannot
-> disagree. It states in its first sentence where its figures come from.
+> which processes depend on one person. The agent answers from the bundled
+> demonstration dataset and states that in its first sentence, so nobody
+> mistakes its figures for a reading of their own site. Pointing it at a stored
+> live run is a small step that was deliberately not taken under time pressure.
 >
 > Forge storage holds the computed result per project, with the time it was
 > computed, so the page can say how old a reading is. A score that is read as
