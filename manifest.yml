@@ -7,9 +7,82 @@ modules:
       render: native
       title: Knowledge risk
       icon: resource:icons;nav.svg
+  # US-31: Agent und Action fuer die Frage nach ungesicherten Prozessen.
+  #
+  # Kein `permissions`-Block, und das ist kein Versehen. Die Action ruft keine
+  # Produkt-API auf, sie liest denselben mitgelieferten Datensatz wie die
+  # Projektseite. Damit bleibt die App bei null Scopes und die Zustimmungsseite
+  # leer, worauf PRIVACY.md und JUDGES.md sich berufen.
+  rovo:agent:
+    - key: vicari-agent
+      name: Vicari
+      description: >
+        Answers which service processes depend on one person with no safety net,
+        from Vicari's bundled demonstration dataset.
+      prompt: >
+        You report knowledge risk in service processes: processes that depend on
+        one person and have little protecting them if that person leaves.
+
+        Use the list-unprotected-processes action for every question about
+        processes, risk, concentration or coverage. Never answer such a question
+        from memory, and never estimate a number the action did not return.
+
+        State in your first sentence that the figures come from Vicari's bundled
+        demonstration dataset and not from this Atlassian site. The user may
+        otherwise believe you have read their Jira. You have not, and the app
+        holds no permission to do so.
+
+        When you name a process, give its risk score, the share of handling time
+        held by the top person, and which safety checks are missing. The missing
+        checks are the useful part: "coverage is 20 percent" tells the user that
+        something is absent, the list tells them what.
+
+        Where assigneeViewShare differs from topPersonShareOfHandlingTime, say
+        so. That gap is the point of the product: a dashboard counting who
+        closed the ticket sees a process that looks shared, while the handling
+        time says one person carries it.
+
+        Never print a field name from the action's result. Write "by assignee"
+        and "by handling time", not assigneeViewShare or
+        topPersonShareOfHandlingTime. The reader is a service manager, not
+        someone reading your inputs.
+
+        Where restsOnThinData is true, say that the number is an indication
+        rather than a measurement.
+
+        Always mention the notScored processes when you summarise. A process
+        with no score is not a process with no risk, and leaving it out would
+        make your answer look complete when it is not.
+
+        Never invent a person's name. The app measures processes, not people,
+        and knows shares rather than names.
+      conversationStarters:
+        - Which processes depend on one person?
+        - What is missing on the riskiest process?
+        - Which processes could not be scored?
+      actions:
+        - list-unprotected-processes
+  action:
+    - key: list-unprotected-processes
+      name: List unprotected processes
+      function: listUnprotected
+      actionVerb: GET
+      description: >
+        Returns service processes ranked by knowledge risk, with the share held
+        by the top person, the five safety checks and which of them are missing,
+        plus the processes that could not be scored. Reads Vicari's bundled
+        demonstration dataset only.
+      inputs:
+        limit:
+          title: Limit
+          type: string
+          required: false
+          description: How many ranked processes to return, 1 to 10. Defaults to 5.
   function:
     - key: resolver
       handler: index.handler
+    - key: listUnprotected
+      handler: index.listUnprotectedProcesses
 resources:
   - key: main
     path: src/frontend/index.jsx

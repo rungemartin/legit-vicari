@@ -40,7 +40,7 @@ import ForgeReconciler, {
   Tooltip,
   xcss,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, rovo } from '@forge/bridge';
 import {
   matrixDataUri,
   MATRIX_WIDTH,
@@ -233,6 +233,13 @@ const App = () => {
   // Welcher Prozess seine Detailansicht offen hat. Kein Resolver-Aufruf
   // noetig: alle Signale liegen bereits im Punkt, der die Zeile zeichnet.
   const [detail, setDetail] = useState(null);
+  // Ob auf dieser Site ueberhaupt Rovo laeuft (US-31).
+  //
+  // Der Agent gehoert zur App, aber Rovo ist nicht auf jeder Site aktiv. Ein
+  // Knopf, der ins Leere fuehrt, ist schlechter als keiner: er behauptet eine
+  // Faehigkeit, die diese Instanz nicht hat. `null` heisst "noch nicht
+  // gefragt", und solange steht nichts da.
+  const [rovoEnabled, setRovoEnabled] = useState(null);
   const [handover, setHandover] = useState(null);
   const [handoverLoading, setHandoverLoading] = useState(false);
   const [handoverError, setHandoverError] = useState(null);
@@ -245,6 +252,15 @@ const App = () => {
       .catch((cause) => setHandoverError({ detail: errorDetail(cause) }))
       .finally(() => setHandoverLoading(false));
   };
+
+  useEffect(() => {
+    rovo
+      .isEnabled()
+      .then(setRovoEnabled)
+      // Faellt die Abfrage aus, gilt Rovo als nicht verfuegbar. Lieber einen
+      // Knopf zu wenig als einen, der nicht funktioniert.
+      .catch(() => setRovoEnabled(false));
+  }, []);
 
   useEffect(() => {
     invoke('getRiskMatrix')
@@ -586,6 +602,27 @@ const App = () => {
             Turns the finding into a document somebody can act on: who is involved, what
             documentation exists, what is missing, and what to do about it.
           </Text>
+
+          {/* Der Weg in den Chat (US-31). Steht nur, wenn Rovo auf dieser
+              Site laeuft: `rovo.isEnabled()` beantwortet das, und ein Knopf,
+              der ins Leere fuehrt, waere schlechter als keiner.
+
+              Die Frage ist mitgegeben, damit der Agent nicht bei null
+              anfaengt. Sie ist dieselbe, die das Ticket als Anlass nennt. */}
+          {rovoEnabled && (
+            <Button
+              onClick={() =>
+                rovo.open({
+                  type: 'forge',
+                  agentName: 'Vicari',
+                  agentKey: 'vicari-agent',
+                  prompt: 'Which processes depend on one person?',
+                })
+              }
+            >
+              Ask the Vicari agent in Rovo
+            </Button>
+          )}
           {handoverError && (
             <SectionMessage appearance="error" title="The handover page could not be built">
               <Stack space="space.100">
