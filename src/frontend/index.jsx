@@ -60,7 +60,14 @@ const footerSpace = xcss({ height: '48px' });
 // lassen das Auge bei jeder Zeile neu suchen, weil die Stellen nicht
 // untereinander stehen. Kopfzeile und Werte brauchen dieselbe Ausrichtung,
 // sonst steht die Ueberschrift neben ihrer Spalte.
-const numberCell = xcss({ textAlign: 'right' });
+const numberCell = xcss({ textAlign: 'right', paddingBlock: 'space.150' });
+
+// Luft ueber und unter dem Inhalt jeder Zelle. `DynamicTable` kennt keine
+// Trennlinien, und ohne Abstand verschwimmen zwei Zeilen, die beide aus zwei
+// Textzeilen bestehen: der Zusatz einer Zeile sass naeher am Namen der
+// naechsten als an seinem eigenen Balken. Der Abstand zwischen den Zeilen ist
+// damit sechsmal so gross wie der innerhalb einer Zeile.
+const cellPad = xcss({ paddingBlock: 'space.150' });
 
 // Der Rahmen um die Matrix.
 //
@@ -209,19 +216,23 @@ const App = () => {
     return <Spinner size="medium" label="Computing risk scores" />;
   }
 
+  // Die Breiten sind Anteile, keine Pixel. Der Balken ist 150 Pixel breit und
+  // fest: was die Konzentrationsspalte darueber hinaus bekommt, bleibt leer
+  // und schiebt Coverage nach rechts weg. Der Platz liegt besser bei den
+  // Prozessnamen, die sonst umbrechen.
   const head = {
     cells: [
       // Leere Überschrift: die Spalte trägt die Marke aus der Matrix, und ein
       // Wort darüber ("Point", "#") erklärt weniger als die Marke selbst.
       { key: 'marker', content: '', width: 5 },
-      { key: 'process', content: 'Process', width: 24 },
+      { key: 'process', content: 'Process', width: 30 },
       { key: 'score', content: <Box xcss={numberCell}>Risk</Box>, width: 7 },
       // Eine Spalte statt zweier. Die Marke im Balken sitzt an der
       // Assignee-Stelle, und wo die beiden Lesarten auseinandergehen, steht
       // die Zahl darunter ausgeschrieben.
-      { key: 'concentration', content: 'Share held by the top person', width: 22 },
-      { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 9 },
-      { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 10 },
+      { key: 'concentration', content: 'Share held by the top person', width: 19 },
+      { key: 'coverage', content: <Box xcss={numberCell}>Coverage</Box>, width: 7 },
+      { key: 'criticality', content: <Box xcss={numberCell}>Criticality</Box>, width: 9 },
       { key: 'executions', content: <Box xcss={numberCell}>Executions</Box>, width: 9 },
     ],
   };
@@ -235,16 +246,19 @@ const App = () => {
         // welche Zeile ist, und bei neun Punkten raet er falsch.
         key: 'marker',
         content: (
-          <Image
-            src={rowMarkerDataUri(point, index + 1)}
-            alt={`Point ${index + 1} in the matrix above`}
-            width={MARKER_WIDTH}
-          />
+          <Box xcss={cellPad}>
+            <Image
+              src={rowMarkerDataUri(point, index + 1)}
+              alt={`Point ${index + 1} in the matrix above`}
+              width={MARKER_WIDTH}
+            />
+          </Box>
         ),
       },
       {
         key: 'process',
         content: (
+          <Box xcss={cellPad}>
           <Stack space="space.050">
             <Text weight="bold">{point.label}</Text>
             <Inline space="space.050" alignBlock="center">
@@ -289,6 +303,7 @@ const App = () => {
               )}
             </Inline>
           </Stack>
+          </Box>
         ),
       },
       {
@@ -306,7 +321,8 @@ const App = () => {
       {
         key: 'concentration',
         content: (
-          <Stack space="space.025">
+          <Box xcss={cellPad}>
+          <Stack space="space.050">
             <Inline space="space.100" alignBlock="center">
               <Text weight="bold">{asShare(point.concentration)}</Text>
               <Box xcss={barFrame}>
@@ -329,6 +345,7 @@ const App = () => {
               </Text>
             )}
           </Stack>
+          </Box>
         ),
       },
       { key: 'coverage', content: <Box xcss={numberCell}><Text>{asShare(point.coverage)}</Text></Box> },
