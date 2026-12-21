@@ -42,6 +42,11 @@ modules:
         closed the ticket sees a process that looks shared, while the handling
         time says one person carries it.
 
+        Never print a field name from the action's result. Write "by assignee"
+        and "by handling time", not assigneeViewShare or
+        topPersonShareOfHandlingTime. The reader is a service manager, not
+        someone reading your inputs.
+
         Where restsOnThinData is true, say that the number is an indication
         rather than a measurement.
 
