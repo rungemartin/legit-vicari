@@ -1,0 +1,57 @@
+# Deployt main in die Forge-Entwicklungsumgebung.
+#
+# Warum nur `push` auf main und `workflow_dispatch`, und niemals `pull_request`:
+# das Repository ist oeffentlich. Bei `pull_request` aus einem Fork reicht
+# GitHub die Geheimnisse zwar nicht durch, bei `pull_request_target` aber schon.
+# Diese Datei verwendet weder das eine noch das andere, und das soll so bleiben.
+#
+# Die Pruefungen laufen vor dem Deploy. Ein roter Test deployt damit nicht.
+#
+# Nicht enthalten: `forge install`. Aendern sich die Scopes, muss die
+# Installation von Hand aktualisiert werden, und das beruehrt eine echte Site.
+# Ebenso wenig `-e production`: die Produktionsumgebung ist das, was Juroren
+# installieren, und die soll niemand versehentlich ueberschreiben.
+name: Deploy to development
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Zwei gleichzeitige Deploys in dieselbe Umgebung sind ein Rennen. Laeuft noch
+# einer, wartet der naechste, statt ihn abzubrechen: ein halber Deploy waere
+# schlechter als ein spaeter.
+concurrency:
+  group: forge-development
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Checks
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+
+      - name: Install Forge CLI
+        run: npm i -g @forge/cli@latest
+
+      - name: Deploy to development
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+        # Bewusst ohne `--approve MAJOR_VERSION_RULE`. Aendern sich die Scopes,
+        # schlaegt der Deploy fehl und sagt warum. Das ist genau die Aenderung,
+        # die jemand sehen soll, bevor sie durchgeht.
+        run: forge deploy -e development --non-interactive
