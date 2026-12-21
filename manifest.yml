@@ -60,7 +60,7 @@ modules:
   action:
     - key: list-unprotected-processes
       name: List unprotected processes
-      function: listUnprotectedProcesses
+      function: listUnprotected
       actionVerb: GET
       description: >
         Returns service processes ranked by knowledge risk, with the share held
@@ -76,7 +76,7 @@ modules:
   function:
     - key: resolver
       handler: index.handler
-    - key: listUnprotectedProcesses
+    - key: listUnprotected
       handler: index.listUnprotectedProcesses
 resources:
   - key: main
