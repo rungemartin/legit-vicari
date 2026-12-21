@@ -47,6 +47,18 @@ jobs:
       - name: Install Forge CLI
         run: npm i -g @forge/cli@latest
 
+      # Ohne diese Zeile bricht `--non-interactive` ab, bevor ueberhaupt etwas
+      # passiert: ein frischer Runner hat kein ~/.forge, und die CLI will diese
+      # Einstellung gesetzt sehen, statt im nicht-interaktiven Modus zu raten.
+      # Lokal ist sie laengst beantwortet, darum faellt es nur hier auf.
+      # false, weil die App sonst nichts sendet und das hier nicht der Ort ist,
+      # damit anzufangen.
+      - name: Forge settings
+        env:
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+        run: forge settings set usage-analytics false
+
       - name: Deploy to development
         env:
           FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
