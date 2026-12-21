@@ -32,7 +32,14 @@ That is the whole setup. No configuration, no admin page, nothing to switch on.
 **This version always shows a bundled demo dataset. It never reads your
 instance.** The page says so with a "Demo data" label in its header.
 
-That is a deliberate decision, not an unfinished edge. The Jira Cloud REST API
+Under that header sits a **Live mode** switch, visibly off and not operable.
+It is there because it is the honest shape of the product: the scoring would not
+change with live data, only where the numbers come from. It cannot be switched
+on in this version for the same reason the install asked you for nothing. The
+app declares no scopes, so there is no path by which it could read your Jira or
+Confluence.
+
+That the data is demo data is a deliberate decision, not an unfinished edge. The Jira Cloud REST API
 does not allow setting a work item's creation date, so twelve months of history
 cannot be synthesised by creating issues. On a fresh evaluation site every
 process would score zero and the app would look broken, which tells you nothing
@@ -47,15 +54,21 @@ against live data; only the source of the executions differs.
 
 ## What to look at
 
-**The two concentration columns.** `Database access and permissions` reads 25
-percent by assignee and 90 percent by handling time. A dashboard that looks at
-who closed the ticket sees nothing here.
+**The concentration column, and the dark mark on each bar.** The bar fills to
+the share measured from handling time. The dark mark is where the assignee view
+puts the same process. Where the two disagree, the row says so underneath.
+
+`Database access and permissions` fills to 90 percent and carries the line
+*Assignee view: 25 percent*. A dashboard that looks at who closed the ticket
+sees almost nothing here. That gap is the whole point of the app, and it is
+drawn rather than tabulated so you can see it in one pass down the column.
 
 `Employee offboarding` is the extreme case, and it is worth reading carefully:
-0 percent by assignee, 65 percent in the handling time column. **No work item in
-this process was ever assigned to anyone.** There is no holding time to measure,
-so the score falls back to who appears in the changelog, and 65 percent is a
-share of that, not of handling time. The row says so: it carries a `Thin data`
+its bar fills to 65 percent and the line underneath reads *Never assigned*.
+**No work item in this process was ever assigned to anyone**, so there is no
+assignee view to compare against and no holding time to measure. The score falls
+back to who appears in the changelog, and 65 percent is a share of that, not of
+handling time. The bar carries no dark mark, because there is nothing to mark. The row says so: it carries a `Thin data`
 badge, and the column is an indication rather than a measurement. This is the
 fallback ladder doing its job rather than reporting a confident number.
 
@@ -74,8 +87,10 @@ that belongs to a different process would be worse than claiming none.
 never get documented, because nobody feels the pain often enough, and they are
 invisible in every volume dashboard. Vicari ranks them where they belong.
 
-**The "Not scored" list below the table.** One process has no executions in the
-window. It is kept out of the ranking on purpose: a score of zero would read as
+**The "Not scored" table below the ranking.** It has the same shape as the
+ranking above it, and its row carries a cross instead of a point: the number
+keeps counting, but there is no place in the matrix for a process nobody can
+measure. One process has no executions in the window. It is kept out of the ranking on purpose: a score of zero would read as
 "no risk", which is the most expensive mistake this kind of product can make.
 Missing data is shown as missing, with the reason stated.
 
@@ -111,7 +126,7 @@ Said plainly, so you do not go looking:
 git clone https://github.com/rungemartin/legit-vicari
 cd legit-vicari
 npm install
-npm test            # 157 tests
+npm test            # 166 tests
 npm run lint
 npm run typecheck
 ```
