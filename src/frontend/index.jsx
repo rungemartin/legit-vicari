@@ -804,11 +804,11 @@ const App = () => {
         )}
       </ModalTransition>
 
+      {/* `large` statt `x-large`: bei voller Breite liefen die Absaetze ueber
+          120 Zeichen, und die Regeln verlangen angenehm begrenzte Zeilen. Die
+          Tabelle darin braucht nicht mehr. */}
       <ModalTransition>
         {handover && (
-          {/* `large` statt `x-large`: bei voller Breite liefen die Absaetze
-              ueber 120 Zeichen, und die Regeln verlangen angenehm begrenzte
-              Zeilen. Die Tabelle braucht nicht mehr. */}
           <Modal onClose={() => setHandover(null)} width="large" shouldScrollInViewport>
             <ModalBody>
               <Stack space="space.200">
