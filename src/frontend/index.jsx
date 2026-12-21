@@ -298,6 +298,14 @@ const App = () => {
   // dass nichts da ist. Ohne das blitzt das Einrichtungsfeld auf und wird
   // vom gespeicherten Lauf wieder verdraengt.
   const [liveLookupDone, setLiveLookupDone] = useState(false);
+  // Diagnose: je Schritt ein Knopf, je Schritt eine Zeile Ergebnis. Was
+  // beim Klick die Seite weiss macht, ist die Ursache. Fliegt ein Aufruf,
+  // steht sein Grund hier als Text statt als leere Seite.
+  const [diag, setDiag] = useState({});
+  const [showSelect, setShowSelect] = useState(false);
+  const [showLoadingButton, setShowLoadingButton] = useState(false);
+  const [showSectionMessage, setShowSectionMessage] = useState(false);
+  const note = (key, value) => setDiag((d) => ({ ...d, [key]: String(value) }));
   // Das Projekt, in dem die Seite steht. Kommt aus dem Kontext, nicht aus
   // einer Eingabe: es gibt genau eines, und danach zu fragen waere eine
   // Frage, deren Antwort die App schon kennt.
@@ -723,26 +731,67 @@ const App = () => {
           darin hat die Seite weiss werden lassen: kein Fehler in der
           Konsole, weil das Forge-Frame cross-origin ist, also auch keine
           Spur. Ein interaktives Feld gehoert ohnehin nicht in eine Meldung. */}
-      {liveChecked && !liveLookupDone && (
+      {liveChecked && (
         <Box xcss={proseWidth}>
-          <Text color="color.text.subtle">Looking for an earlier reading…</Text>
+          <Stack space="space.150">
+            <Text weight="bold">Diagnostics. Click each in order.</Text>
+
+            <Inline space="space.100" alignBlock="center">
+              <Button
+                onClick={() =>
+                  invoke('listSpaces')
+                    .then((r) => note('1', `listSpaces ok, ${(r ?? []).length} spaces`))
+                    .catch((e) => note('1', `listSpaces failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                1 listSpaces
+              </Button>
+              <Button
+                onClick={() =>
+                  invoke('getStoredRun')
+                    .then((r) => note('2', r === null ? 'getStoredRun ok, null' : 'getStoredRun ok, a run came back'))
+                    .catch((e) => note('2', `getStoredRun failed: ${errorDetail(e) ?? 'no detail'}`))
+                }
+              >
+                2 getStoredRun
+              </Button>
+              <Button onClick={() => setShowSelect(true)}>3 render Select</Button>
+              <Button onClick={() => setShowLoadingButton(true)}>4 render LoadingButton</Button>
+              <Button onClick={() => setShowSectionMessage(true)}>5 render SectionMessage</Button>
+            </Inline>
+
+            {Object.keys(diag).sort().map((k) => (
+              <Text key={k} color="color.text.subtle">{`${k}: ${diag[k]}`}</Text>
+            ))}
+
+            {showSelect && (
+              <Box xcss={spacePicker}>
+                <Select
+                  appearance="default"
+                  spacing="compact"
+                  placeholder="Knowledge base space"
+                  options={[{ label: 'Nur ein Eintrag', value: 'x' }]}
+                  value={kbSpace}
+                  onChange={setKbSpace}
+                />
+              </Box>
+            )}
+
+            {showLoadingButton && (
+              <LoadingButton appearance="primary" isLoading={false} onClick={() => {}}>
+                A LoadingButton
+              </LoadingButton>
+            )}
+
+            {showSectionMessage && (
+              <SectionMessage appearance="error" title="A SectionMessage">
+                <Text>Plain text inside a section message.</Text>
+              </SectionMessage>
+            )}
+          </Stack>
         </Box>
       )}
 
-      {/* BISEKTION 3: Bedienfeld auf reinen Text reduziert, Handler
-          unveraendert. Genau eine Variable gegenueber der Fassung, die
-          gehalten hat. Bleibt die Seite stehen, liegt es an Select oder
-          LoadingButton. Wird sie weiss, liegt es an den Aufrufen im Handler
-          oder an dem, was ihr Fehlerfall rendert. */}
-      {liveChecked && liveLookupDone && (
-        <Box xcss={proseWidth}>
-          <Text>Live mode is on. Controls removed for this test.</Text>
-        </Box>
-      )}
-
-      {/* Bewusst nur Text in einem Kasten, keine SectionMessage. Jede
-          zusaetzliche Komponente im Fehlerfall ist eine, die im Fehlerfall
-          selbst scheitern kann, und dann sieht niemand mehr, was los war. */}
       {liveError && (
         <Box xcss={proseWidth}>
           <Text color="color.text.danger">
