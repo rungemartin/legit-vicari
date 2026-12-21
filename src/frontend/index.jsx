@@ -425,8 +425,8 @@ const App = () => {
             <Label labelFor="data-source">Live mode</Label>
           </Inline>
           <Text color="color.text.subtle">
-            Not in this version. Vicari requests no Atlassian permissions at all, so it cannot read
-            your Jira or Confluence. The scoring would not change if it could: only where the
+            Only demo data in this version. Vicari requests no Atlassian permissions at all, so it
+            cannot read your Jira or Confluence. The scoring would not change: only where the
             numbers come from.
           </Text>
         </Stack>
