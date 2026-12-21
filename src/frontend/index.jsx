@@ -744,21 +744,7 @@ const App = () => {
         <Box xcss={proseWidth}>
           <Stack space="space.100">
             <Inline space="space.100" alignBlock="center">
-              <Box xcss={spacePicker}>
-                <Select
-                  appearance="default"
-                  spacing="compact"
-                  placeholder={spaces === null ? 'Loading spaces\u2026' : 'Knowledge base space'}
-                  isLoading={spaces === null}
-                  isDisabled={recomputing}
-                  options={(spaces ?? []).map((sp) => ({
-                    label: `${sp.name} (${sp.key})`,
-                    value: sp.id,
-                  }))}
-                  value={kbSpace}
-                  onChange={setKbSpace}
-                />
-              </Box>
+              {/* BISEKTION: Select entfernt, LoadingButton bleibt. */}
               <LoadingButton
                 appearance="primary"
                 isLoading={recomputing}
