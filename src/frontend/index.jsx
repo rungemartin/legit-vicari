@@ -386,6 +386,21 @@ const App = () => {
       .finally(() => setHandoverLoading(false));
   };
 
+  // Die Bereichsauswahl aus dem letzten Lauf wieder fuellen.
+  //
+  // Ohne das stand unter einer Zeile, die 232 durchsuchte Seiten meldet, der
+  // Satz "ohne Bereich wird nichts durchsucht". Beide stimmten fuer sich: die
+  // eine beschreibt den letzten Lauf, der andere den naechsten. Zusammen
+  // gelesen widersprechen sie sich, und der Leser hat keinen Anlass, sie
+  // auseinanderzuhalten.
+  useEffect(() => {
+    if (kbSpace || spaces === null || !liveMatrix) return;
+    const id = liveMatrix.diagnostics?.docs?.spaceId;
+    if (!id) return;
+    const match = spaces.find((sp) => String(sp.id) === String(id));
+    if (match) setKbSpace({ label: `${match.name} (${match.key})`, value: match.id });
+  }, [spaces, liveMatrix, kbSpace]);
+
   useEffect(() => {
     rovo
       .isEnabled()
@@ -789,8 +804,8 @@ const App = () => {
             </Inline>
             <Text color="color.text.subtle">
               {kbSpace
-                ? 'Documentation is matched by space and title. Vicari does not guess which space holds your knowledge base.'
-                : 'Without a space, nothing is searched for documentation, and the coverage axis stays empty. That is different from finding none.'}
+                ? 'The next reading matches documentation by space and title. Vicari does not guess which space holds your knowledge base.'
+                : 'Pick a space and the next reading searches it for documentation. Without one it does not, and the coverage axis stays empty. That is different from finding none.'}
             </Text>
           </Stack>
         </Box>
