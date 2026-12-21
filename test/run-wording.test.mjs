@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { runWording } from '../src/frontend/scoreText.js';
+import { runWording, asShare, contributorSentence } from '../src/frontend/scoreText.js';
 
 test('Der Satz nennt Vorgaenge, Seiten und die Gruppierung', () => {
   const text = runWording({
@@ -80,4 +80,55 @@ test('Die Zeile sagt, welche Kontotypen als Menschen und welche als Automation z
 test('Ohne Kontotypen bleibt die Zeile unveraendert', () => {
   const text = runWording({ diagnostics: { issueCount: 5, pages: 1 } });
   assert.ok(!text.includes('account types'), text);
+});
+
+test('Ein Anteil knapp ueber null heisst nicht null', () => {
+  // Der Widerspruch, den Martin in der Detailansicht gesehen hat: daneben
+  // stand, die Zahl sei aus der Haltezeit gemessen, und die Leiter waehlt
+  // die Haltezeit nur bei einer Abdeckung ueber null.
+  assert.equal(asShare(0.004), 'under 1%');
+  assert.equal(asShare(0.0001), 'under 1%');
+});
+
+test('Null bleibt null', () => {
+  // "Keine einzige Minute zuordenbar" und "fast keine" sind verschiedene
+  // Befunde.
+  assert.equal(asShare(0), '0%');
+});
+
+test('Ein Anteil knapp unter eins heisst nicht eins', () => {
+  assert.equal(asShare(0.999), 'over 99%');
+  assert.equal(asShare(1), '100%');
+});
+
+test('Gewoehnliche Anteile werden gerundet', () => {
+  assert.equal(asShare(0.49), '49%');
+  assert.equal(asShare(0.655), '66%');
+});
+
+test('Ein unbrauchbarer Wert wird nicht als Zahl ausgegeben', () => {
+  assert.equal(asShare(NaN), 'unknown');
+  assert.equal(asShare(undefined), 'unknown');
+});
+
+test('Der Beitragssatz nennt, wovon die Anteile ein Anteil sind', () => {
+  // Auf der Rueckfallstufe sind die Anteile keine Haltezeit, sondern
+  // Nennungen im Aenderungsverlauf. Der Satz behauptete trotzdem eine
+  // Messung der Haltezeit.
+  const base = { shareDistribution: [0.49, 0.3, 0.21], effectiveContributors: 2.6 };
+  const held = contributorSentence({ ...base, concentrationBasis: 'holderTime' });
+  assert.ok(held.includes('of the handling time'), held);
+
+  const changelog = contributorSentence({ ...base, concentrationBasis: 'changelogActors' });
+  assert.ok(changelog.includes('of the changelog activity'), changelog);
+  assert.ok(!changelog.includes('handling time'), changelog);
+});
+
+test('Ohne Grundlage behauptet der Satz keine Messung', () => {
+  const text = contributorSentence({
+    shareDistribution: [],
+    effectiveContributors: 0,
+    concentrationBasis: 'none',
+  });
+  assert.ok(!text.includes('handling time'), text);
 });

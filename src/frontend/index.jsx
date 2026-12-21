@@ -63,6 +63,7 @@ import {
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
 import {
+  asShare,
   runWording,
   dangerHeadline,
   scoreFormula,
@@ -205,7 +206,7 @@ const asDate = (iso) => String(iso).slice(0, 10);
 // Kritikalitätsindex von 0.90 ist eine gewichtete Kennzahl und keine Menge von
 // irgendetwas. Beides gleich zu formatieren würde den Index wie eine Messung
 // aussehen lassen.
-const asShare = (value) => `${Math.round(value * 100)}%`;
+// asShare liegt in scoreText.js, siehe die Begruendung dort.
 const asIndex = (value) => value.toFixed(2);
 
 // Die Gründe aus der Datenschicht in Sätze für den Kunden.

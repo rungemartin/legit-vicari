@@ -81,9 +81,25 @@ export function scoreFormula({ criticality, concentration, coverage, score }) {
 // `effectiveContributors` ist 1/HHI und sagt, wie viele Personen den Prozess
 // faktisch tragen. 1,0 heisst eine, 2,4 heisst gut zwei. Als Zahl allein ist
 // das kryptisch, im Satz trägt es.
-export function contributorSentence({ shareDistribution, effectiveContributors }) {
+// Wovon die Anteile ein Anteil sind.
+//
+// Auf der Rueckfallstufe sind sie keine Haltezeit, sondern Nennungen im
+// Aenderungsverlauf. Der Satz sagte trotzdem immer "of the handling time" und
+// behauptete damit eine Messung, die es dort nicht gab.
+const SHARE_OF = {
+  holderTime: 'of the handling time',
+  changelogActors: 'of the changelog activity',
+  none: 'of what could be attributed',
+};
+
+export function contributorSentence({
+  shareDistribution,
+  effectiveContributors,
+  concentrationBasis,
+}) {
   const shares = shareDistribution ?? [];
-  if (shares.length === 0) return 'No person could be attributed any of the handling time.';
+  const shareOf = SHARE_OF[concentrationBasis] ?? SHARE_OF.none;
+  if (shares.length === 0) return `No person could be attributed any ${shareOf}.`;
 
   const top = Math.round(shares[0] * 100);
   const others = shares.length - 1;
@@ -97,7 +113,7 @@ export function contributorSentence({ shareDistribution, effectiveContributors }
       : `Effectively ${effectiveContributors.toFixed(1)} people carry this process.`;
 
   if (others === 0) {
-    return `One person holds all of the attributed handling time. ${effective}`;
+    return `One person holds all ${shareOf} that could be attributed. ${effective}`;
   }
 
   const rest = Math.round((1 - shares[0]) * 100);
@@ -105,7 +121,7 @@ export function contributorSentence({ shareDistribution, effectiveContributors }
     others === 1
       ? `one other holds the remaining ${rest}%`
       : `${others} others share the remaining ${rest}%`;
-  return `One person holds ${top}% of the handling time; ${tail}. ${effective}`;
+  return `One person holds ${top}% ${shareOf}; ${tail}. ${effective}`;
 }
 
 // Woher die Konzentrationszahl stammt. Ohne diesen Satz liest ein Nutzer jede
@@ -166,4 +182,28 @@ export function runWording(matrix) {
   }
 
   return `${parts.join(', ')}.`;
+}
+
+/**
+ * Ein Anteil als Prozentzahl.
+ *
+ * Mit einer Ausnahme, und die ist der Grund, warum diese Funktion hier steht
+ * und nicht als Einzeiler in der Seite: ein Anteil, der groesser als null ist
+ * und auf null gerundet wuerde, heisst "under 1%" und nicht "0%".
+ *
+ * Gefunden an einem echten Widerspruch in der Detailansicht: dort stand
+ * "0% of the total runtime could be attributed to a person", waehrend
+ * daneben stand, die Zahl sei aus der Haltezeit gemessen. Die Leiter waehlt
+ * die Haltezeit aber nur, wenn ihre Abdeckung ueber null liegt. Beide Saetze
+ * waren richtig, die Rundung hat sie zum Widerspruch gemacht.
+ *
+ * Null bleibt null. "Keine einzige Minute zuordenbar" und "fast keine" sind
+ * verschiedene Befunde, und diese App verwischt solche Unterschiede nicht.
+ */
+export function asShare(value) {
+  if (!Number.isFinite(value)) return 'unknown';
+  const percent = value * 100;
+  if (value > 0 && percent < 0.5) return 'under 1%';
+  if (value < 1 && percent > 99.5) return 'over 99%';
+  return `${Math.round(percent)}%`;
 }
