@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Box,
+  Button,
   DynamicTable,
   Heading,
   Image,
@@ -27,7 +28,10 @@ import ForgeReconciler, {
   Modal,
   ModalBody,
   ModalFooter,
+  ModalHeader,
+  ModalTitle,
   ModalTransition,
+  Pressable,
   SectionMessage,
   Spinner,
   Stack,
@@ -53,7 +57,13 @@ import {
   readingsDisagree,
 } from './matrixSvg.js';
 import { errorDetail } from './errorText.js';
-import { dangerHeadline, scoreFormula } from './scoreText.js';
+import {
+  dangerHeadline,
+  scoreFormula,
+  contributorSentence,
+  BASIS_WORDING,
+} from './scoreText.js';
+import { CHECK_ORDER, CHECK_WORDING } from '../model/coverageWording.js';
 
 // Luft unter dem letzten Absatz.
 //
@@ -219,6 +229,9 @@ const HandoverBlock = ({ block }) => {
 const App = () => {
   const [matrix, setMatrix] = useState(null);
   const [error, setError] = useState(null);
+  // Welcher Prozess seine Detailansicht offen hat. Kein Resolver-Aufruf
+  // noetig: alle Signale liegen bereits im Punkt, der die Zeile zeichnet.
+  const [detail, setDetail] = useState(null);
   const [handover, setHandover] = useState(null);
   const [handoverLoading, setHandoverLoading] = useState(false);
   const [handoverError, setHandoverError] = useState(null);
@@ -305,7 +318,18 @@ const App = () => {
         content: (
           <Box xcss={cellPad}>
           <Stack space="space.050">
-            <Text weight="bold">{point.label}</Text>
+            {/* Der Name ist der Knopf. `DynamicTable` kennt keinen Klick auf
+                die ganze Zeile, nachgeschlagen in der Komponentenreferenz: es
+                gibt onSetPage und onRankStart, aber nichts fuer eine Zeile.
+                `Pressable` ist das Mittel der Wahl, und der Name ist das, was
+                ein Leser ohnehin ansieht, wenn er mehr wissen will. */}
+            <Pressable
+              onClick={() => setDetail(point)}
+              padding="space.0"
+              backgroundColor="color.background.neutral.subtle"
+            >
+              <Text weight="bold" color="color.link">{point.label}</Text>
+            </Pressable>
             <Inline space="space.050" alignBlock="center">
               {/* Datenqualität steht an der Zeile, nicht in einer Fussnote. Ein
                   Wert, der auf dünner Grundlage steht, muss das dort sagen, wo
@@ -576,6 +600,98 @@ const App = () => {
           )}
         </Stack>
       )}
+
+      {/* Die Detailansicht (US-23).
+          Zeigt, warum der Wert so hoch ist, und zwar nur aus Zahlen, die
+          bereits im Punkt stecken. Die Oberflaeche rechnet nichts nach: das
+          ist eine Abnahmebedingung des Tickets und zugleich der Grund, warum
+          hier kein Resolver-Aufruf steht. */}
+      <ModalTransition>
+        {detail && (
+          <Modal onClose={() => setDetail(null)} width="medium" shouldScrollInViewport>
+            <ModalHeader>
+              <ModalTitle>{detail.label}</ModalTitle>
+            </ModalHeader>
+            <ModalBody>
+              <Stack space="space.300">
+                <Stack space="space.100">
+                  <Heading size="small">How the score is built</Heading>
+                  {/* Die Rechnung im Klartext. Ohne sie ist 0.78 ein Orakel. */}
+                  <Text>{scoreFormula(detail)}</Text>
+                  <Text color="color.text.subtle">
+                    Criticality weighs volume and impact. Concentration is the share held by the
+                    top person. The unprotected share is what the five safety checks leave open.
+                    A process can be critical and still score low, if it is protected.
+                  </Text>
+                </Stack>
+
+                <Stack space="space.100">
+                  <Heading size="small">Who carries it</Heading>
+                  <Text>{contributorSentence(detail)}</Text>
+                  {/* Die Gegenueberstellung, die das Produkt traegt. */}
+                  <Text>
+                    {detail.everAssigned
+                      ? `By handling time: ${asShare(detail.concentration)}. By assignee: ${asShare(detail.assigneeTopPersonShare)}.`
+                      : `By handling time: ${asShare(detail.concentration)}. No work item in this process was ever assigned, so there is no assignee reading to compare.`}
+                  </Text>
+                  <Text color="color.text.subtle">
+                    This reading is {BASIS_WORDING[detail.concentrationBasis]}.
+                  </Text>
+                </Stack>
+
+                <Stack space="space.100">
+                  <Heading size="small">The five safety checks</Heading>
+                  {/* Erfuellte und nicht erfuellte gleich sichtbar, so
+                      verlangt es das Ticket. Darum beide Listen, nicht nur
+                      die fehlenden. */}
+                  <List type="unordered">
+                    {CHECK_ORDER.map((name) => (
+                      <ListItem key={name}>
+                        <Text>
+                          <Lozenge appearance={detail.coverageChecks?.[name] ? 'success' : 'removed'}>
+                            {detail.coverageChecks?.[name] ? 'met' : 'not met'}
+                          </Lozenge>{' '}
+                          {CHECK_WORDING[name]}
+                        </Text>
+                      </ListItem>
+                    ))}
+                  </List>
+                </Stack>
+
+                <Stack space="space.100">
+                  <Heading size="small">What this number rests on</Heading>
+                  <Text color="color.text.subtle">
+                    {detail.executionCount} executions in the window
+                    {detail.rareProcess ? ', which counts as rare: four or fewer' : ''}.{' '}
+                    {asShare(detail.holderTimeCoverage)} of the total runtime could be attributed
+                    to a person.
+                  </Text>
+                  {detail.automationShare > 0 && (
+                    <Text color="color.text.subtle">
+                      {asShare(detail.automationShare)} of the work was done by automation. A
+                      mostly automated process is not a one-person dependency, but it is not an
+                      understood process either.
+                    </Text>
+                  )}
+                  {detail.degraded && (
+                    <SectionMessage appearance="warning" title="Thin data">
+                      <Text>
+                        Less than a quarter of the handling time could be attributed to a person.
+                        Read this row as an indication, not a measurement.
+                      </Text>
+                    </SectionMessage>
+                  )}
+                </Stack>
+              </Stack>
+            </ModalBody>
+            <ModalFooter>
+              <Button appearance="subtle" onClick={() => setDetail(null)}>
+                Close
+              </Button>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
 
       <ModalTransition>
         {handover && (
