@@ -6,7 +6,9 @@
 
 **Language:** English.
 
-> **Third pass, 21 Dec 2026, 12:50.** Since the last pass the app gained: a **detail view** on each process name, the **handover page written into Confluence** (not just a preview), a working **Live mode** that reads the instance, an **Automated** badge for agent and app work, and a line that reports what each reading actually did. Shots 11 to 14 are new or rewritten. **The old instruction "do not mention Confluence" is gone: writing the page is now the ending of the film.** If the page looks different from what a shot describes, trust the page.
+> **Third pass, 21 Dec 2026, 12:50.** Since the last pass the app gained: a **detail view** on each process name, the **handover page written into Confluence** (not just a preview), a working **Live mode** that reads the instance, an **Automation held X%** badge for agent and app work, and a line that reports what each reading actually did. Shots 9b to 13 are new or rewritten. **The old instruction "do not mention Confluence" is gone: writing the page is now the ending of the film.** If the page looks different from what a shot describes, trust the page.
+
+> **Fourth pass, 22 Dec 2026, 14:50.** Corrections against the shipped app. The claim that the app asks for **no Atlassian permissions** is gone: it asks for five, and Live mode works. The standalone handover button no longer exists, the button lives at the bottom of a process detail view. The agents shot moved **before** the handover as **9b** and runs on demo data (row 5, *Standard account provisioning*, **Automation held 80%**), because the old placement left the handover dialog open and closed at the same time. The "leave out of the video" list no longer forbids what shots 9b and 11 show.
 
 **Speaker:** Martin Runge. Speak the lines; do not read them off the screen.
 
