@@ -43,7 +43,7 @@ Do this with the recorder still off.
 5. Open **Knowledge risk**. You may start Loom before the spinner finishes; trim that wait later. Confirm you see:
    - **Demo data**
    - `12 months to 2026-12-01, 10 processes, 9 scored, 1 without a score, computed <today>`
-   - the **Live mode** switch, off, with *Only demo data in this version* under it
+   - the **Live mode** switch, off, with *The scoring is the same either way. Only where the numbers come from differs.* under it
    - the sentence about handling time versus who closed the ticket
    - the matrix
 6. Scroll once through the whole page so you know where these sit:
@@ -52,9 +52,9 @@ Do this with the recorder still off.
    - table row 4: **Employee offboarding** — bar at 65%, *Never assigned*, Thin data
    - table row 9: **Password reset and account unlock** — 0.00, 130 executions, **five filled squares** under Safety checks
    - table row 1: **Audit evidence request** — **five empty squares** under Safety checks
-   - button: **Draft a handover page for Audit evidence request**
+   - table row 5: **Standard account provisioning** — badge **Automation held 80%**
    - **Not scored:** row **10** with a grey cross, **Physical access badge**
-7. Click the handover button once, confirm the dialog opens, close it. Then scroll back to the **top**.
+7. Click the process name **Audit evidence request** to open its detail view, confirm **Draft a handover page** sits at the bottom of it, close both. Then scroll back to the **top**.
 8. Do Not Disturb on. Notifications off. Mic checked. No music.
 9. Read the spoken lines once against a timer. If the read-through is over 4:20, use the cuts at the bottom before you record.
 10. Loom ready: screen + mic, camera off unless you want a small face bubble. Cursor visible. Move the pointer slowly. Record at the highest quality your Loom plan allows.
@@ -64,8 +64,8 @@ Do this with the recorder still off.
 | Clip | Shots | Start ready | Stop when |
 |---|---|---|---|
 | A | 1–4 | Page at the top, loaded | Demo data lines finished |
-| B | 5–9 | Matrix fully in frame | Not scored lines finished |
-| C | 10–13 | Button visible, dialog closed | Closing lines finished, dialog closed |
+| B | 5–9b | Matrix fully in frame | Automation badge line finished |
+| C | 10–13 | Ranking visible, no dialog open | Closing lines finished, dialog closed |
 
 If the handover click fails, re-record **clip C only**. Do not redo the opening.
 
@@ -110,10 +110,10 @@ Database access and permissions: ninety percent of the handling time sits with o
 
 **Ready:** Finding already shown.
 
-**Screen:** Scroll back to the top. Pointer on the **Demo data** lozenge, then down to the **Live mode** switch, which is off and cannot be clicked. Rest there while you say the middle of the line.
+**Screen:** Scroll back to the top. Pointer on the **Demo data** lozenge, then down to the **Live mode** switch. Leave it off here, you turn it on in shot 11b.
 
 **Say:**  
-The Demo data label is there on purpose, and so is this switch. Live mode is off, and it cannot be turned on, because the app asks for no Atlassian permissions at all. It has no way to read your Jira. The scoring would not change if it could: only where the numbers come from. The reason it ships this way is that Jira’s API cannot set a creation date, so twelve months of history cannot be built on a fresh site. Every process would score zero and the page would look broken. The distributions in this dataset were measured on four service desks, three real instances, over fifty thousand work items.
+The Demo data label is there on purpose, and so is this switch. The page opens on a bundled dataset, and the switch reads your own project instead. It opens on demo data because Jira’s API cannot set a creation date: twelve months of history cannot be built on a fresh site, every process would score zero, and the page would look broken. These distributions were measured on four service desks, three real instances, over fifty thousand work items.
 
 *This is the strongest thirty seconds in the video for a security-minded judge. Do not rush it.*
 
@@ -159,23 +159,36 @@ Password reset and account unlock sits at zero point zero zero, with a hundred a
 
 **Ready:** Row 9 visible.
 
-**Screen:** Scroll below the handover button to **Not scored**. Point at the row number **10** and its grey **cross**, then **Physical access badge**, then the reason: *No executions in this window, so there is nothing to measure yet.*
+**Screen:** Scroll below the table to **Not scored**. Point at the row number **10** and its grey **cross**, then **Physical access badge**, then the reason: *No executions in this window, so there is nothing to measure yet.*
 
 **Say:**  
 Below the table, Not scored: Physical access badge. No executions in this window, so there is nothing to measure. It carries a cross instead of a point, because it has no place in the matrix. A zero from measurement and a blank from missing data are different things, and Vicari keeps them apart.
+
+### 9b · agents and automation · 18s
+
+**Ready:** Still on the table, still demo data. Row 5, **Standard account provisioning**, carries the badge **Automation held 80%** next to its Thin data and No docs lozenges.
+
+**Screen:** Point at the **Automation held 80%** badge on row 5. Hover it for a beat so the tooltip shows, then move on.
+
+**Say:**  
+Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. And it says held, not done: a ticket parked on an agent for three weeks is possession, not effort. The risk does not disappear, it changes shape. Nobody left, but nobody understands the automation either, and that is still knowledge risk.
+
+**Why this shot exists:** it is the one thing in the film that only matters in 2026. Do not cut it for time; cut shot 12 instead.
+
+**Optional, only if you want live data in the film:** turn **Live mode** on before this shot and point at the data source line instead, which names the account types it saw and how it treated them. It costs a loading wait and puts your real project names on screen. The demo row makes the same point with no risk.
 
 ### 10 · 2:34–2:46 · 12s
 
 **Ready:** Not scored visible.
 
-**Screen:** Scroll up just enough to show the primary button **Draft a handover page for Audit evidence request**. Click it. You may wait in silence until the dialog is fully drawn; cut that wait in Loom. Do not talk over a blank modal.
+**Screen:** Scroll up to table row 1 and click the process name **Audit evidence request**. Its detail view opens. Scroll to the bottom of that dialog and press **Draft a handover page**. You may wait in silence until the handover dialog is fully drawn; cut that wait in Loom. Do not talk over a blank modal.
 
 **Say:**  
 The score is the diagnosis. This page is the treatment.
 
 ### 11 · 2:46–3:28 · 42s
 
-**Ready:** Dialog open on **Handover: Audit evidence request**.
+**Ready:** The handover dialog is open on **Handover: Audit evidence request**. The process detail view sits behind it.
 
 **Screen:** Scroll the dialog slowly through these sections, pointing as you name them:
 
@@ -189,20 +202,9 @@ Scroll to the footer. Pick a space in the selector, press **Create this page in 
 **Say:**  
 It drafts a handover for that process. Why it was flagged. Who is involved: the name column is empty on purpose. Vicari stores no names. It names the process, a person fills in who. Then what documentation exists, what is missing, and what to do about each gap. And then it writes that page into Confluence, as me, into a space I choose.
 
-### 11b · agents and automation · 20s
-
-**Ready:** Back on the page, Live mode on, a reading done. A row carrying an **Automated** badge in view. If no row carries one on your site, use the data source line instead and say the same thing from it.
-
-**Screen:** Point at the badge, then at the line under the data source that names the account types.
-
-**Say:**  
-Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. The risk does not disappear, it changes shape: when nobody left, but nobody understands the automation either, that is still knowledge risk. And which accounts count as machines is an assumption about Jira, so every reading says which account types it saw and how it treated them.
-
-**Why this shot exists:** it is the one thing in the film that only matters in 2026. Do not cut it for time; cut shot 12 instead.
-
 ### 12 · 3:28–3:42 · 14s
 
-**Ready:** Dialog still open, name column already shown.
+**Ready:** Handover dialog closed, back on the ranking.
 
 **Screen:** Close the dialog. Scroll back toward the table, rows 2 and 4 if they fit, otherwise the top of the ranking.
 
@@ -230,7 +232,7 @@ Vicari measures who held the work. The assignee column is a different reading.
 
 Database access and permissions: twenty-five percent by assignee, ninety percent by handling time. Employee offboarding: zero, and sixty-five. Who closes a ticket is often not who handled it.
 
-The Demo data label is there on purpose. This version always shows the bundled dataset. It never reads this instance. Jira’s API cannot set a creation date, so twelve months of history cannot be built on a fresh site. Every process would score zero, and the page would look broken. The distributions in this dataset were measured on four service desks, three real instances, over fifty thousand work items.
+The Demo data label is there on purpose. The page opens on a bundled dataset, and the switch next to it reads your own project instead. It opens on demo data because Jira’s API cannot set a creation date, so twelve months of history cannot be built on a fresh site. Every process would score zero, and the page would look broken. The distributions in this dataset were measured on four service desks, three real instances, over fifty thousand work items.
 
 Concentration runs left to right. Coverage runs bottom to top. Point size is criticality. Bottom right is the dangerous field: one person, no safety net. Each point carries its rank, and the same mark sits beside the row in the table. Hollow points stand on thin data.
 
@@ -242,11 +244,11 @@ Password reset and account unlock sits at zero point zero zero, with one hundred
 
 Below the table, Not scored: Physical access badge. No executions in this window, so there is nothing to measure. A zero from measurement and a blank from missing data are different things. Vicari keeps them apart.
 
+Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. And it says held, not done: a ticket parked on an agent for three weeks is possession, not effort. The risk does not disappear, it changes shape. Nobody left, but nobody understands the automation either, and that is still knowledge risk.
+
 The score is the diagnosis. This page is the treatment.
 
 It drafts a handover for that process. Why it was flagged. Who is involved: the name column is empty on purpose. Vicari stores no names. It names the process, a person fills in who. Then what documentation exists, what is missing, and what to do about each gap. And then it writes that page into Confluence, as me, into a space I choose.
-
-Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. The risk does not disappear, it changes shape: when nobody left, but nobody understands the automation either, that is still knowledge risk. And which accounts count as machines is an assumption about Jira, so every reading says which account types it saw and how it treated them.
 
 Who closes a ticket is often not who handled it. Vicari ranks the processes that depend on one person, and turns the top finding into a page someone can act on.
 
@@ -272,7 +274,7 @@ Do not cut the finding in the first 30 seconds, the Demo data admission, the two
 ## Leave out of the video
 
 - Feature lists, architecture, Forge modules, test counts.
-- Live Jira data, Confluence writing, Rovo, Teamwork Graph.
+- Rovo, Teamwork Graph, Forge modules, test counts. (Live data and the Confluence write are **in** the film: shots 9b and 11.)
 - Real names, customer names, any instance other than the demo site.
 - Superlatives, time-saved claims, invented quotes.
 - Music.
