@@ -135,7 +135,7 @@ Concentration runs left to right. Coverage runs bottom to top. Point size is cri
 **Screen:** Scroll to table row 1. Point at the rank-1 mark, then **Audit evidence request**, then the **Rare** and **No docs** lozenges, then **3** under Executions, then the **five empty squares** under Safety checks.
 
 **Say:**  
-Number one is Audit evidence request. Three executions in twelve months. Rare, and no documentation. Five safety checks, none of them met: nothing is protecting this one. Rare processes never get written down, because the pain shows up too seldom, and volume dashboards never surface them.
+Number one is Audit evidence request. Three executions in twelve months. Rare, and no documentation. Five safety checks, none of them met: nothing is protecting this one. Rare processes never get written down, because they do not hurt often enough. And volume dashboards never show them.
 
 ### 7 · 1:44–1:56 · 12s
 
@@ -228,25 +228,27 @@ Who closes a ticket is often not who handled it. Vicari ranks the processes that
 
 ## Spoken text only
 
-This is Vicari, on the Knowledge risk page in Jira. It ranks service processes by how exposed a team is when only one person can actually run them.
+**Read from here.** The `Say:` lines in the shot list carry the same content in a longer form. Where the two differ, this section wins.
 
-Vicari measures who held the work. The assignee column is a different reading.
+This is Vicari, on the Knowledge risk page in Jira. It ranks service processes by how badly a team is exposed when only one person can run them.
+
+Vicari measures who held the work. Who closed the ticket is a different thing, and the page shows both.
 
 Database access and permissions: twenty-five percent by assignee, ninety percent by handling time. Employee offboarding: zero, and sixty-five. Who closes a ticket is often not who handled it.
 
-The Demo data label is there on purpose. The page opens on a bundled dataset, and the switch next to it reads your own project instead. It opens on demo data because Jira’s API cannot set a creation date, so twelve months of history cannot be built on a fresh site. Every process would score zero, and the page would look broken. The distributions in this dataset were measured on four service desks, three real instances, over fifty thousand work items.
+The Demo data label is there on purpose. The page opens on a bundled dataset, and the switch next to it reads your own project instead. It opens on demo data because Jira's API will not let you set a creation date. So you cannot build twelve months of history on a new site. Every process would score zero, and the page would look broken. The numbers in this dataset come from four real service desks, three instances, more than fifty thousand work items.
 
-Concentration runs left to right. Coverage runs bottom to top. Point size is criticality. Bottom right is the dangerous field: one person, no safety net. Each point carries its rank, and the same mark sits beside the row in the table. Hollow points stand on thin data.
+Concentration runs left to right. Coverage runs bottom to top. Point size is criticality. Bottom right is the dangerous corner: one person, no safety net. Each point carries its rank, and the same mark sits next to the row in the table. Hollow points mean thin data.
 
-Number one is Audit evidence request. Three executions in twelve months. Rare, and no documentation. Rare processes never get written down, because the pain shows up too seldom. Volume dashboards never surface them.
+Number one is Audit evidence request. Three executions in twelve months. Rare, and no documentation. Rare processes never get written down, because they do not hurt often enough. And volume dashboards never show them.
 
-Employee offboarding is marked Thin data. Those tickets were never assigned, so the share comes from the changelog, and the row says so.
+Employee offboarding is marked Thin data. Nobody was ever assigned, so the number comes from the change history instead. The row says so.
 
-Password reset and account unlock sits at zero point zero zero, with one hundred thirty executions and high criticality. That zero was measured. The process is covered.
+Password reset and account unlock sits at zero point zero zero, with a hundred and thirty executions and high criticality. That zero was measured. The process is covered.
 
-Below the table, Not scored: Physical access badge. No executions in this window, so there is nothing to measure. A zero from measurement and a blank from missing data are different things. Vicari keeps them apart.
+Below the table, Not scored: Physical access badge. No executions in this window, so there is nothing to measure. A measured zero and a missing number are two different things. Vicari keeps them apart.
 
-Agents close tickets now, and that breaks the usual reading. Count an agent as a person and the process looks like a perfect one person dependency, pointing at somebody who is not there. Drop its work and the process falls out of the ranking. Vicari takes agent and app accounts out of the people and reports their share separately. And it says held, not done: a ticket parked on an agent for three weeks is possession, not effort. The risk does not disappear, it changes shape. Nobody left, but nobody understands the automation either, and that is still knowledge risk.
+Agents close tickets now, and that breaks the usual reading. Count an agent as a person, and the process looks like it depends on one person who is not even there. Drop its work, and the process falls out of the ranking. Vicari takes agent and app accounts out of the people, and reports their share on its own. And it says held, not done. A ticket sitting on an agent for three weeks is not work, it is just parked. The risk does not go away, it changes shape. Nobody has left, but nobody understands the automation either, and that is still knowledge risk.
 
 The score is the diagnosis. This page is the treatment.
 
